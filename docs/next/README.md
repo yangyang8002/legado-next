@@ -1,0 +1,185 @@
+# Legado Next 3.27.0
+
+> 基于 **Legado with MD3** 备份源码的增量版本：在原有 Material 3 Expressive 阅读体验之上，
+> 重做 WebDAV 备份链路、加入备份中心，并为圆屏 / 方屏手表提供独立上传入口；同时加固
+> Android 10（API 29）与华为 / 旧版 Chromium WebView 兼容。
+
+## 源码来源与基线
+
+- `gedoor/legado` 原仓库当前只剩公告与说明，已不包含可构建源码。
+- 本仓库从 GitHub 上仍在维护、且已有大面积 Compose + Material 3 重构的备份分支
+  [HapeLee/legado-with-MD3](https://github.com/HapeLee/legado-with-MD3) 拉取，基线提交
+  `c42f954830ab2c36ca411dc75d88ccf590ab8ce1`（2026-12-11）。
+- 另拉取 [LegadoTeam/legado](https://github.com/LegadoTeam/legado)（提交
+  `330e606c4d57e08adc056ff8ab7a4132c784da9a`）作为备份格式与恢复行为的对照。
+- 版本号更新为 **3.27.0**；包名与应用身份（`applicationId = io.legato.kazusa`、namespace
+  `io.legado.app`）保持不变。本交付包使用新生成的本地构建签名，**不能直接覆盖官方/上游签名版本**；
+  要保留原有应用数据，请先备份旧应用数据并用同一签名密钥重签，或继续使用旧版签名流程构建。
+
+## 新增能力
+
+### 1. 备份中心（Material 3 Expressive，Compose）
+
+入口：**我的 → 备份与恢复 → 顶部「备份中心」卡片**。
+
+![备份中心首页](screenshots/backup-center-phone-home.png)
+
+- 连接状态 Hero：已连接 / 检查中 / 失败 / 未配置 / 未测试，服务器、账号、目录、设备、密码状态一屏可见；
+  服务器 URL 内嵌的账号密码、query、fragment 不会展示。
+- 一键上传：阶段化展示（准备 → 压缩 → 上传 → 重试 → 校验 → 收尾），**真实字节进度**
+  （`bytesSent / totalBytes` 与百分比）、重试次数；取消立即打断网络请求；失败原因可读并可重试。
+- 云端版本：列出全部 `backup*.zip`，区分「最新版本」「旧版兼容」，显示设备、时间、大小；旧版
+  `backup.zip` / `backupYYYY-MM-DD.zip` 明确标注「仍可恢复」。
+- 恢复：确认后展示下载字节进度、解压恢复、收尾三阶段；失败可重试；旧版备份同样走此入口。
+- 删除：二次确认；删除最新项后自动重排「最新」标记。
+- 版本保留：不限 / 3 / 5 / 10 份可选。默认**不限、不自动删除**；只有用户主动设置后才在上传成功后清理
+  最旧版本，且永不删除刚上传的那一份。
+- 配置 Sheet：URL、目录、设备名、账号、密码；默认掩码显示；「保存」与「保存并测试」；URL 缺 scheme
+  自动补 `https://`，目录去首尾 `/`，密码原样保留；保存失败保留草稿。
+
+### 2. WebDAV 上传体验与兼容性
+
+- **真实进度 + 有限重试**：文件 PUT 通过包装 `RequestBody` 统计实际写入字节；仅对网络异常、HTTP 429、
+  5xx 做最多 3 次指数退避重试，401/403/404/409 等立即失败；取消协程会取消 OkHttp Call。
+- **协议兼容**：PROPFIND 使用标准 `application/xml; charset=utf-8`；显式禁用 OkHttp 缓存，避免旧成功
+  结果掩盖断网/改密码；`check()` 不再把网络错误当成功；207/404 等状态按语义处理；错误带状态码与分类。
+- **跨域重定向鉴权修复**：仅通过 network interceptor 按同源（host + 有效端口）附加 Basic 凭据，跨源
+  302（例如跳转到 OneDrive/CDN 临时链接）不会泄露 Authorization；覆盖 302→另一端口测试。
+- **上传后校验**：PUT 成功后 PROPFIND `Depth: 0` 校验文件存在与大小，失败不会静默当作成功。
+- **错误不再吞掉**：旧路径里「上传失败只记日志、UI 仍提示备份成功」的行为已移除。
+- 真实恢复与旧版备份归档格式**保持不变**，不新增恢复必需条目。
+
+### 3. 圆屏 / 方屏手表上传
+
+同一 APK 内置独立 `WatchUploadActivity`；Wear OS 上通过 `WatchUploadLauncher` alias 从桌面启动，
+手机上不会出现第二个桌面图标。由于 Android 清单的 `android:enabled` 不会按 `values-watch` 资源
+限定符选择，入口切换改为运行时完成：首次从旧图标进入时 `MainActivity` 立即跳到手表上传页，随后
+启用 alias 并禁用手机端 launcher 组件（旧的 `Launcher0..6/W` 也一并禁用）；之后桌面只剩
+「Watch Backup / 手表备份」。手表上传页使用独立 taskAffinity，禁用旧入口时不会连带关闭当前任务。
+
+| 圆屏 · 首页（192dp） | 圆屏 · 上传中 | 方屏 · 首页 | 方屏 · 表内配置 |
+| --- | --- | --- | --- |
+| ![圆屏首页](screenshots/watch-round-home.png) | ![圆屏上传](screenshots/watch-round-uploading.png) | ![方屏首页](screenshots/watch-square-home.png) | ![方屏配置](screenshots/watch-square-config.png) |
+
+- 真机形态模拟（Wear OS 5.1，圆屏 384×384@320dpi=192dp、方屏 360×360）：
+
+| 圆屏桌面上传页 | 圆屏已连接（实际配置本地 WebDAV） | 实际备份上传成功 | 方屏桌面入口 |
+| --- | --- | --- | --- |
+| ![圆屏实际入口](screenshots/wear-round-launcher.png) | ![圆屏已连接](screenshots/wear-round-connected.png) | ![圆屏上传成功](screenshots/wear-round-uploaded.png) | ![方屏实际入口](screenshots/wear-square-launcher.png) |
+
+- 圆屏：按 `Configuration.isScreenRound` 识别，内容列限制在直径约 82% 的安全圆内并居中，可纵向滚动；
+  192dp 级短屏自动隐藏可选「云端版本数」行，主按钮 48–56dp，圆角不被裁切。
+- 方屏：8/12dp 紧凑边距、整宽控件、纵向滚动；显示云端版本数。
+- 体验：首屏显示连接状态与上次备份时间；主操作为「立即上传」；上传中显示阶段、环形进度、真实字节、
+  重试次数与取消；成功/失败有明确结果与「完成 / 重试 / 返回」。
+- 未配置 WebDAV 时可以在手表内编辑 URL、账号、密码、设备名并保存测试（192dp 小屏可滚动）；也保留
+  手机端备份中心配置路径提示。
+
+### 4. Android 10（API 29）与华为 WebView
+
+- `minSdk = 26`，A10 在原有范围内；本轮在 AOSP Android 10 模拟器（API 29，系统 WebView
+  **74.0.3729.185**）上安装、启动并做 WebView 脚本实测。
+- 注入 WebView 的桥接脚本全部降为 **ES5 安全语法**（无箭头函数、`const/let`、展开/剩余参数、可选链、
+  模板字符串）；`Promise` 缺失时使用最小 thenable，`screen.orientation`/`window.close` 等逐项判空、
+  分别 try/catch，桥缺失时返回 rejected Promise 而不是让整页脚本解析失败。
+- `WebViewDataCleaner` 覆盖 `app_webview` 与华为 `app_hws_webview`，逐项容错、聚合失败，Cookie 清理
+  增加 10 秒超时；`getWebViewUA()` 在 WebView 不可用/UA 获取失败时回退到 A10 Chrome 74 UA。
+- 不按品牌切换行为、不关闭硬件加速；Huawei/Honor 识别只作诊断能力。
+- 在 AOSP Android 10（API 29）模拟器实际安装并启动，走完 Welcome → 引导 → Me → 设置 → 备份中心；
+  真实运行时截图：
+
+  ![Android 10 上的备份中心](screenshots/a10-backup-center.png)
+
+- 详单与真机检查清单：[huawei-webview-android10.md](../dev/huawei-webview-android10.md)。
+
+### 5. 旧版备份兼容（重点）
+
+- **归档格式不变**：仍只有原有 JSON、`config.xml`、主题配置、可选 `bubblePackages/`；没有新增强制清单。
+- 旧 `backup.zip`、`backupYYYY-MM-DD.zip`、`backupYYYY-MM-DD-<device>.zip`、`backup-*.zip` 均可列、可恢复；
+  旧 `bubblePackages.zip` 分支仍被恢复逻辑识别。
+- 真实恢复入口测试：在 Android 10 模拟器上用旧版 «`config.xml` + 明文 JSON 数组 `servers.json`»
+  构造 `backup2024-05-01.zip`，实际调用 `Restore.restoreLocked` 并断言 WebDAV 配置与旧服务器回到设置 /
+  数据库。详见下方验证记录。
+- 新设置 `webDavVersionLimit` 默认 0；旧版阅读备份不包含该键时按 0 处理。
+
+## 从源码构建
+
+要求：JDK 21、Python 3.11+、Android SDK Platform 36 / 37.0 / 37.1 / **37.2**、Build-Tools 36/37。
+
+```powershell
+git submodule update --init modules/miuix modules/coui modules/mochi
+python scripts/prepare-ui-forks.py
+.\gradlew.bat :app:assembleAppCoreDebug --no-configuration-cache
+```
+
+> **Windows 构建提示**：KSP/Glide 在 Windows 上对「工程盘符 ≠ Gradle 缓存盘符」会报
+> `this and base files have different roots`。把 Gradle 缓存放在工程同一盘符后即可绕过，例如：
+>
+> ```powershell
+> $env:GRADLE_USER_HOME = 'E:\gradle-home'   # 与仓库同盘，先复制原 .gradle 缓存或让其重建
+> ```
+>
+> 这是 Windows 构建工具链问题，不是本次业务代码问题；Linux/CI 无此限制。
+
+产物位于 `app/build/outputs/apk/appCore|appComic/<debug|release>/`。
+
+Release（R8 + 资源压缩 + 本地签名）构建示例：
+
+```powershell
+.\gradlew.bat :app:assembleAppCoreRelease :app:assembleAppComicRelease `
+  "-PRELEASE_STORE_FILE=path/to/your.jks" "-PRELEASE_STORE_PASSWORD=..." `
+  "-PRELEASE_KEY_ALIAS=..." "-PRELEASE_KEY_PASSWORD=..." `
+  "-Pandroid.r8.maxWorkers=2" --max-workers=2 --no-configuration-cache
+```
+
+> 本仓库交付的两个 release 包位于 [`dist/`](../../dist/)，使用本地新生成的 keystore 签名（不是上游签名）；
+> 校验值见 [`dist/SHA256SUMS.txt`](../../dist/SHA256SUMS.txt)。如需更新覆盖安装，请使用同一签名。
+
+## 安装与运行
+
+- **手机 / 平板**：安装 `dist/legado-next-3.27.0-core-universal-release.apk`（基础包，29.15 MB）
+  或 `dist/legado-next-3.27.0-comic-universal-release.apk`（含本地漫画推理引擎的漫画增强版，191.8 MB）。
+  首次进入备份中心：我的 → 备份与恢复 → 备份中心 → 编辑配置。
+- **旧版用户**：使用相同签名构建/重签后可覆盖安装；原有书架、书源、设置与云端旧备份都按原格式
+  保留/可恢复。不同签名的 APK 需先卸载旧版（卸载前请在应用内完成本地或 WebDAV 备份）。
+- **手表**：同一 APK 支持 Wear OS。通过手表桌面「Watch Backup / 手表备份」进入；手表与手机不共享
+  应用数据，因此需在表内「配置」或通过旧备份恢复一次 WebDAV 设置。
+- **手机模拟器预览手表布局**：
+  ```shell
+  adb shell am start -n io.legato.kazusa.debug/io.legado.app.feature.watch.WatchUploadActivity \
+    --es watch_preview_shape round --ei watch_preview_size_dp 192
+  ```
+  `square` 为方屏；release 包把 `.debug` 去掉。
+
+## 验证记录（本轮实际执行）
+
+见 [VERIFICATION.md](VERIFICATION.md)。核心结果包括：
+
+- `:app:compileAppCoreDebugKotlin` 成功；
+- 139 个定向单测（WebDAV、备份中心、手表、WebView/API 29、截图）**0 失败**；
+- API 29 模拟器上旧的 `backup2024-05-01.zip` 通过真实 `Restore` 入口恢复；
+- 圆屏和方屏 Wear OS 模拟器桌面 / 布局实测；
+- `appCoreRelease` 与 `appComicRelease` 均 **BUILD SUCCESSFUL**，`lintVitalRelease` 两包均无 error/warning，
+  签名验证通过（v2/v3），`versionCode = 32700`、`versionName = 3.27.0`；
+- `appCoreRelease`（R8 universal）已实际安装到 Android 10 模拟器，走完 Welcome → 引导 → Settings →
+  Backup and Restore → Backup Center，无崩溃；截图
+  `screenshots/a10-release-backup-center.png`；
+- core / comic 的 universal release APK 分别 29.15 MB / 191.8 MB，SHA-256 记录在
+  `dist/SHA256SUMS.txt`。
+
+## 已知边界与未验证项
+
+- 未在真实华为 / HarmonyOS 4 设备上验证：AOSP Android 10 的 Chromium 74 只能代表旧内核，不等同于
+  华为 WebView；真实华为设备上的 JS 接口时序和 OEM 行为仍需真机复核。
+- 书源 / RSS 源自带的 `preloadJs` / `injectJs` 不会被自动改写；若其自身使用 `?.` 等新语法，旧
+  WebView 仍可能报错。
+- 未连接真实坚果云 / OneDrive / Nextcloud 账号测试；协议、重试、302 脱敏、错误分类均由本地
+  HttpServer 模拟覆盖。
+- 上传是页面作用域（离开备份中心/手表上传页会取消上传）；不做后台断点续传。
+- Watch 应用与手机应用不自动同步 WebDAV 凭据；需要表内配置或旧备份恢复。
+- 真机 TalkBack、不同字体缩放/系统语言下的手表 IME 行为未人工实测。
+- core release APK 已在 Android 10 模拟器做过启动与备份中心页面冒烟；release 包上的实际 WebDAV 上传/
+  恢复、手表入口，以及 comic release 的运行时启动未另行回归（这些路径的验证使用 debug universal APK）。
+  发版前建议再安装 core/comic release 复测编辑配置、上传/恢复及手表入口。
+- 未跑仓库全量 lint（`lintAppCoreDebug`/`lintAppComicDebug`）或全部既有单测；本轮为定向 139 个新测 +
+  `lintVitalRelease`。Comic 变体未单独跑新功能单测（新增代码在共享 main 源集，core 已覆盖）。

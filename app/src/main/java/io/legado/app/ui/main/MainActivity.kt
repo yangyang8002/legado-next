@@ -80,6 +80,8 @@ import io.legado.app.domain.gateway.OtherSettingsGateway
 import io.legado.app.domain.gateway.PlaybackCapsuleGateway
 import io.legado.app.domain.model.PlaybackCapsuleSource
 import io.legado.app.domain.model.PlaybackCapsuleState
+import io.legado.app.feature.watch.WatchLauncherController
+import io.legado.app.feature.watch.WatchUploadActivity
 import io.legado.app.help.LocalNetworkAccess
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.config.LocalConfig
@@ -441,6 +443,21 @@ open class MainActivity : BaseComposeActivity(), AudioPlay.CallBack {
         restoredReadBookRoute = savedInstanceState?.restoreReadBookRoute()
             ?: navRouteTracker.lastReadBookRoute()
         super.onCreate(savedInstanceState)
+
+        // 手表端兜底：首次安装 alias 尚未启用，或 OTA 重装后动态组件状态被重置时，桌面旧入口仍可能
+        // 进入 MainActivity；立即切到手表上传页，由其 onCreate 完成 WatchUploadLauncher/旧入口切换。
+        // 先启用 alias，再用 NEW_TASK 让 WatchUploadActivity 使用 manifest 中独立的 taskAffinity
+        //（.watch），这样随后禁用 MainActivity 时不会连带关闭仍以 MainActivity 为 task root 的任务。
+        if (WatchLauncherController.isWatchDevice(this)) {
+            WatchLauncherController.enableWatchLauncherAlias(applicationContext)
+            startActivity(
+                Intent(this, WatchUploadActivity::class.java).addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK
+                )
+            )
+            finish()
+            return
+        }
 
         if (checkStartupRoute()) return
         val shouldAutoCheckUpdate = startupUpdateCheckGate.consume(

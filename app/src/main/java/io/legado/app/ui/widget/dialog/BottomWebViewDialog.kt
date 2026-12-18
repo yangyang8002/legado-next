@@ -68,6 +68,7 @@ import io.legado.app.help.webView.WebJsExtensions.Companion.nameBasic
 import io.legado.app.help.webView.WebJsExtensions.Companion.nameCache
 import io.legado.app.help.webView.WebJsExtensions.Companion.nameJava
 import io.legado.app.help.webView.WebJsExtensions.Companion.nameSource
+import io.legado.app.help.webView.WebViewBridgeScripts
 import io.legado.app.lib.dialogs.SelectItem
 import io.legado.app.lib.dialogs.selector
 import io.legado.app.model.analyzeRule.AnalyzeUrl
@@ -668,10 +669,7 @@ class BottomWebViewDialog() : BottomSheetDialogFragment(R.layout.dialog_web_view
                 // 基础JS
                 $basicJs
                 // 预加载业务JS
-                (() => {
-                    $JS_INJECTION
-                    $preloadJs
-                })();
+                ${WebViewBridgeScripts.preloadScript(JS_INJECTION, preloadJs)}
             </script>
         """.trimIndent()
     }
@@ -937,7 +935,9 @@ class BottomWebViewDialog() : BottomSheetDialogFragment(R.layout.dialog_web_view
                 return WebResourceResponse(
                     "text/javascript",
                     "utf-8",
-                    ByteArrayInputStream("(() => {$JS_INJECTION\n$preloadJs\n})();".toByteArray())
+                    ByteArrayInputStream(
+                        WebViewBridgeScripts.preloadScript(JS_INJECTION, preloadJs).toByteArray()
+                    )
                 )
             }
             if (request.isForMainFrame && !preloadJs.isNullOrEmpty()) {

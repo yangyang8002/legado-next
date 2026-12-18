@@ -201,10 +201,16 @@ class WebJsExtensions(
             }
         }.onSuccess { data ->
             CacheManager.putMemory(id, data)
-            webViewRef.get()?.evaluateJavascript("window.$JSBridgeResult('$id', true);", null)
+            webViewRef.get()?.evaluateJavascript(
+                WebViewBridgeScripts.resultCallbackScript(JSBridgeResult, id, true),
+                null,
+            )
         }.onError {
             CacheManager.putMemory(id, it.localizedMessage ?: "err")
-            webViewRef.get()?.evaluateJavascript("window.$JSBridgeResult('$id', false);", null)
+            webViewRef.get()?.evaluateJavascript(
+                WebViewBridgeScripts.resultCallbackScript(JSBridgeResult, id, false),
+                null,
+            )
         }
     }
 
@@ -329,195 +335,20 @@ class WebJsExtensions(
             "<script src=\"$nameUrl\"></script>"
         }
 
-        val getInjectionString = "try{var cache=$nameCache,source=$nameSource,java=$nameJava;}catch(e){}"
+        val getInjectionString by lazy {
+            WebViewBridgeScripts.injectionAssignments(nameCache, nameSource, nameJava)
+        }
 
         val JS_INJECTION by lazy {
-            """
-            const requestId = n => 'req_' + n + '_' + Date.now() + '_' + Math.random().toString(36).slice(-3);
-            const params = a => a.map(p => p != null && typeof p.toString === 'function' ? p.toString() : null);
-            const JSBridgeCallbacks = {};
-            const java = window.$nameJava;
-            delete window.$nameJava;
-            const source = window.$nameSource;
-            delete window.$nameSource;
-            const cache = window.$nameCache;
-            delete window.$nameCache;
-            function run(jsCode) {
-                return new Promise((resolve, reject) => {
-                    const id = requestId("run");
-                    JSBridgeCallbacks[id] = { resolve, reject };
-                    java.request("run", [String(jsCode)], id);
-                });
-            };
-            function ajaxAwait(...args) {
-                return new Promise((resolve, reject) => {
-                    const id = requestId("ajaxAwait");
-                    JSBridgeCallbacks[id] = { resolve, reject };
-                    java.request("ajaxAwait", params(args), id);
-                });
-            };
-            function connectAwait(...args) {
-                return new Promise((resolve, reject) => {
-                    const id = requestId("connectAwait");
-                    JSBridgeCallbacks[id] = { resolve, reject };
-                    java.request("connectAwait", params(args), id);
-                });
-            };
-            function getAwait(...args) {
-                return new Promise((resolve, reject) => {
-                    const id = requestId("getAwait");
-                    JSBridgeCallbacks[id] = { resolve, reject };
-                    java.request("getAwait", params(args), id);
-                });
-            };
-            function headAwait(...args) {
-                return new Promise((resolve, reject) => {
-                    const id = requestId("headAwait");
-                    JSBridgeCallbacks[id] = { resolve, reject };
-                    java.request("headAwait", params(args), id);
-                });
-            };
-            function postAwait(...args) {
-                return new Promise((resolve, reject) => {
-                    const id = requestId("postAwait");
-                    JSBridgeCallbacks[id] = { resolve, reject };
-                    java.request("postAwait", params(args), id);
-                });
-            };
-            function webViewAwait(...args) {
-                return new Promise((resolve, reject) => {
-                    const id = requestId("webViewAwait");
-                    JSBridgeCallbacks[id] = { resolve, reject };
-                    java.request("webViewAwait", params(args), id);
-                });
-            };
-            function webViewGetSourceAwait(...args) {
-                return new Promise((resolve, reject) => {
-                    const id = requestId("webViewGetSourceAwait");
-                    JSBridgeCallbacks[id] = { resolve, reject };
-                    java.request("webViewGetSourceAwait", params(args), id);
-                });
-            }
-            function decryptStrAwait(...args) {
-                return new Promise((resolve, reject) => {
-                    const id = requestId("decryptStrAwait");
-                    JSBridgeCallbacks[id] = { resolve, reject };
-                    java.request("decryptStrAwait", params(args), id);
-                });
-            };
-            function encryptBase64Await(...args) {
-                return new Promise((resolve, reject) => {
-                    const id = requestId("encryptBase64Await");
-                    JSBridgeCallbacks[id] = { resolve, reject };
-                    java.request("encryptBase64Await", params(args), id);
-                });
-            };
-            function encryptHexAwait(...args) {
-                return new Promise((resolve, reject) => {
-                    const id = requestId("encryptHexAwait");
-                    JSBridgeCallbacks[id] = { resolve, reject };
-                    java.request("encryptHexAwait", params(args), id);
-                });
-            };
-            function createSignHexAwait(...args) {
-                return new Promise((resolve, reject) => {
-                    const id = requestId("createSignHexAwait");
-                    JSBridgeCallbacks[id] = { resolve, reject };
-                    java.request("createSignHexAwait", params(args), id);
-                });
-            };
-            function downloadFileAwait(url) {
-                return new Promise((resolve, reject) => {
-                    const id = requestId("downloadFileAwait");
-                    JSBridgeCallbacks[id] = { resolve, reject };
-                    java.request("downloadFileAwait", [String(url)], id);
-                });
-            };
-            function readTxtFileAwait(path) {
-                return new Promise((resolve, reject) => {
-                    const id = requestId("readTxtFileAwait");
-                    JSBridgeCallbacks[id] = { resolve, reject };
-                    java.request("readTxtFileAwait", [String(path)], id);
-                });
-            };
-            function importScriptAwait(url) {
-                return new Promise((resolve, reject) => {
-                    const id = requestId("importScriptAwait");
-                    JSBridgeCallbacks[id] = { resolve, reject };
-                    java.request("importScriptAwait", [String(url)], id);
-                });
-            };
-            function getStringAwait(...args) {
-                return new Promise((resolve, reject) => {
-                    const id = requestId("getStringAwait");
-                    JSBridgeCallbacks[id] = { resolve, reject };
-                    java.request("getStringAwait", params(args), id);
-                });
-            };
-            window.$JSBridgeResult = function(id, success) {
-                const callBack = JSBridgeCallbacks[id];
-                if (callBack) {
-                    const result = cache.getFromMemory(id);
-                    if (success) {
-                        callBack.resolve(result);
-                    } else {
-                        callBack.reject(result);
-                    }
-                    delete JSBridgeCallbacks[id];
-                }
-            };""".trimIndent()
+            WebViewBridgeScripts.injectionScript(nameJava, nameSource, nameCache, JSBridgeResult)
         }
 
         val JS_INJECTION2 by lazy {
-            """
-            const requestId = n => 'req_' + n + '_' + Date.now() + '_' + Math.random().toString(36).slice(-3);
-            const JSBridgeCallbacks = {};
-            const java = window.$nameJava;
-            delete window.$nameJava;
-            const cache = window.$nameCache;
-            delete window.$nameCache;
-            function run(jsCode) {
-                return new Promise((resolve, reject) => {
-                    const id = requestId("run");
-                    JSBridgeCallbacks[id] = { resolve, reject };
-                    java.request("run", [String(jsCode)], id);
-                });
-            };
-            window.$JSBridgeResult = function(id, success) {
-                const callBack = JSBridgeCallbacks[id];
-                if (callBack) {
-                    const result = cache.getFromMemory(id);
-                    if (success) {
-                        callBack.resolve(result);
-                    } else {
-                        callBack.reject(result);
-                    }
-                    delete JSBridgeCallbacks[id];
-                }
-            };""".trimIndent()
+            WebViewBridgeScripts.runOnlyInjectionScript(nameJava, nameCache, JSBridgeResult)
         }
 
         val basicJs by lazy {
-            """
-            (function() {
-            if (screen.orientation) {
-                screen.orientation.lock = function(orientation) {
-                    return new Promise((resolve, reject) => {
-                        window.$nameBasic?.lockOrientation(orientation);
-                        resolve()
-                    });
-                };
-                screen.orientation.unlock = function() {
-                    return new Promise((resolve, reject) => {
-                        window.$nameBasic?.lockOrientation('unlock');
-                        resolve()
-                    });
-                };
-            };
-            window.close = function() {
-                window.$nameBasic?.onCloseRequested();
-            };
-            })();""".trimIndent()
+            WebViewBridgeScripts.basicScript(nameBasic)
         }
     }
 }

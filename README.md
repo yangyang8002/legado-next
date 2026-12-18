@@ -13,6 +13,27 @@ Design 3 风格重构版本。
 本项目在对 UI 进行重绘的基础上，加入了多项分支独有功能，并正在逐步从传统 View 迁移至 Jetpack Compose
 框架，目标是提供更加现代、流畅且一致的阅读体验。
 
+## 🚀 Legado Next 3.27.0（本仓库新增版本）
+
+`gedoor/legado` 原仓库目前只保留公告、已无可构建源码；本版本从 GitHub 上持续维护的 MD3 备份
+[HapeLee/legado-with-MD3](https://github.com/HapeLee/legado-with-MD3) 拉取（基线
+`c42f954830ab2c36ca411dc75d88ccf590ab8ce1`），并以
+[LegadoTeam/legado](https://github.com/LegadoTeam/legado) 对照旧备份格式，继续制作 **Legado Next 3.27.0**：
+
+- **备份中心（Material 3 Expressive）**：连接状态、真实字节进度的 WebDAV 上传/取消/重试、云端版本列表、
+  恢复/删除/版本保留（不限/3/5/10），旧版 `backup*.zip` 标注「旧版兼容」并可恢复。
+- **WebDAV 加固**：PUT 真实进度与有限重试、PROPFIND `application/xml`、上传后校验、跨源重定向不泄露
+  Basic 凭据、错误分类、断网不再误报成功。
+- **手表端上传**：同一 APK 支持圆屏 / 方屏 Wear OS；独立手表上传页、真实进度、取消/重试、表内配置；
+  运行时切换 launcher，手机不出现第二个图标。
+- **Android 10 / 鸿蒙 4 与华为 WebView**：在 Android 10（API 29，Chromium 74 WebView）实测；WebView
+  注入脚本全部 ES5 安全化，补齐 `Promise`/`screen.orientation`/`window.close`/主题事件降级、华为
+  `app_hws_webview` 清理与 UA 安全回退。
+- **旧版备份兼容**：不改变备份 zip 结构；在 Android 10 模拟器上用旧版 `config.xml` + 明文
+  `servers.json` 的 `backup2024-05-01.zip` 实际调用恢复入口并通过。
+
+效果截图、安装说明、验证记录与已知边界见 **[Legado Next 说明](docs/next/README.md)**。
+
 ---
 
 ## ✨ 分支特性
@@ -116,4 +137,3 @@ python scripts/prepare-ui-forks.py
 2. 用户应确保其使用本软件获取、处理或访问相关内容的行为符合适用法律法规及权利要求。
 3. 若权利人认为某些第三方规则存在涉嫌侵权情形，可依法向相关内容实际托管方主张权利。
 4. 权利人亦可向开发者提交包含身份证明、权属证明、具体规则信息及相关说明的有效通知。开发者将在合理技术能力范围内，对涉嫌违规规则采取必要处理措施。
-

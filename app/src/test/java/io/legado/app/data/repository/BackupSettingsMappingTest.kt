@@ -18,6 +18,7 @@ class BackupSettingsMappingTest {
             webDavDeviceName = "backup-device",
             backupSyncMode = "local",
             backupPath = "content://backup/path",
+            webDavVersionLimit = 5,
         )
         val samples = listOf(
             base,
@@ -30,6 +31,18 @@ class BackupSettingsMappingTest {
         samples.forEach { expected ->
             assertEquals(expected, expected.toPrefMap().toTestPreferences().toBackupSettings())
         }
+    }
+
+    @Test
+    fun `webDavVersionLimit 默认为 0 且按契约键持久化`() {
+        assertEquals(0, BackupSettings().webDavVersionLimit)
+        assertEquals("webDavVersionLimit", PreferKey.webDavVersionLimit)
+
+        val preferences = mapOf(PreferKey.webDavVersionLimit to 7).toTestPreferences()
+        val settings = preferences.toBackupSettings()
+
+        assertEquals(7, settings.webDavVersionLimit)
+        assertEquals(7, settings.toPrefMap()[PreferKey.webDavVersionLimit])
     }
 
     @Test

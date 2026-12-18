@@ -53,7 +53,7 @@
         <item name="android:maxLines">2</item>
     </style>
 
-    //**********System Style******************//
+    <!-- **********System Style****************** -->
 
     <style name="Spinner" parent="android:Theme.Holo.Light" />
 

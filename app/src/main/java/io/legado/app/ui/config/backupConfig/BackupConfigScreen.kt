@@ -4,22 +4,30 @@ import io.legado.app.feature.settings.search.SearchableSetting
 import io.legado.app.feature.settings.search.SearchableSettingsList
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,11 +39,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -51,9 +64,11 @@ import io.legado.app.ui.widget.components.AppScaffold
 import io.legado.app.ui.widget.components.AppTextField
 import io.legado.app.ui.widget.components.SplicedColumnGroup
 import io.legado.app.ui.widget.components.alert.AppAlertDialog
+import io.legado.app.ui.widget.components.card.NormalCard
 import io.legado.app.ui.widget.components.card.SelectionItemCard
 import io.legado.app.ui.widget.components.checkBox.CheckboxItem
 import io.legado.app.ui.widget.components.filePicker.FilePickerSheet
+import io.legado.app.ui.widget.components.icon.AppIcon
 import io.legado.app.ui.widget.components.modalBottomSheet.AppModalBottomSheet
 import io.legado.app.ui.widget.components.modalBottomSheet.SheetAction
 import io.legado.app.ui.widget.components.settingItem.ClickableSettingItem
@@ -61,6 +76,7 @@ import io.legado.app.ui.widget.components.settingItem.DropdownListSettingItem
 import io.legado.app.ui.widget.components.settingItem.InputSettingItem
 import io.legado.app.ui.widget.components.settingItem.SwitchSettingItem
 import io.legado.app.ui.widget.components.tabRow.CardTabRow
+import io.legado.app.ui.widget.components.text.AppText
 import io.legado.app.ui.widget.components.topbar.GlassMediumFlexibleTopAppBar
 import io.legado.app.ui.widget.components.topbar.GlassTopAppBarDefaults
 import io.legado.app.ui.widget.components.topbar.TopBarNavigationButton
@@ -73,6 +89,7 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun BackupConfigRouteScreen(
     onBackClick: () -> Unit,
+    onOpenBackupCenter: () -> Unit = {},
     viewModel: BackupConfigViewModel = koinViewModel(),
 ) {
     val context = LocalContext.current
@@ -136,6 +153,7 @@ fun BackupConfigRouteScreen(
         onIntent = viewModel::onIntent,
         onBackClick = onBackClick,
         snackbarHostState = snackbarHostState,
+        onOpenBackupCenter = onOpenBackupCenter,
     )
 }
 
@@ -146,6 +164,7 @@ fun BackupConfigScreen(
     onIntent: (BackupConfigIntent) -> Unit,
     onBackClick: () -> Unit,
     snackbarHostState: SnackbarHostState,
+    onOpenBackupCenter: () -> Unit = {},
 ) {
     val settings = state.settings
     val scrollBehavior = GlassTopAppBarDefaults.defaultScrollBehavior()
@@ -168,143 +187,151 @@ fun BackupConfigScreen(
             ),
         ) {
             item {
-                SplicedColumnGroup(title = stringResource(R.string.web_dav_set)) {
-                    SearchableSetting("backup.web_dav_url") {
-                        InputSettingItem(
-                            title = stringResource(R.string.web_dav_url),
-                            description = stringResource(R.string.web_dav_url_s),
-                            value = settings.webDavUrl,
-                            defaultValue = "",
-                            onConfirm = { onIntent(BackupConfigIntent.SetWebDavUrl(it)) },
-                        )
-                    }
-                    SearchableSetting("backup.web_dav_account") {
-                        ClickableSettingItem(
-                            title = stringResource(R.string.web_dav_account),
-                            description = stringResource(R.string.web_dav_account_d),
-                            onClick = { onIntent(BackupConfigIntent.OpenWebDavAuth) },
-                        )
-                    }
-                    SearchableSetting("backup.sub_dir") {
-                        InputSettingItem(
-                            title = stringResource(R.string.sub_dir),
-                            value = settings.webDavDir,
-                            defaultValue = "legado",
-                            onConfirm = { onIntent(BackupConfigIntent.SetWebDavDir(it)) },
-                        )
-                    }
-                    SearchableSetting("backup.webdav_device_name") {
-                        InputSettingItem(
-                            title = stringResource(R.string.webdav_device_name),
-                            value = settings.webDavDeviceName,
-                            defaultValue = "",
-                            onConfirm = { onIntent(BackupConfigIntent.SetWebDavDeviceName(it)) },
-                        )
-                    }
-                    SearchableSetting("backup.test_sync_t") {
-                        ClickableSettingItem(
-                            title = stringResource(R.string.test_sync_t),
-                            description = stringResource(R.string.test_sync_d),
-                            onClick = { onIntent(BackupConfigIntent.TestWebDav) },
-                        )
-                    }
-                    SearchableSetting("backup.sync_book_progress_t") {
-                        SwitchSettingItem(
-                            title = stringResource(R.string.sync_book_progress_t),
-                            description = stringResource(R.string.sync_book_progress_s),
-                            checked = settings.syncBookProgress,
-                            onCheckedChange = { onIntent(BackupConfigIntent.SetSyncBookProgress(it)) },
-                        )
-                    }
-                    if (settings.syncBookProgress) {
-                        SearchableSetting("backup.sync_book_progress_plus_t") {
+                Column {
+                    // Keep the entry card in the same lazy item as the existing groups so the
+                    // settings-search group indices remain unchanged.
+                    BackupCenterEntryCard(
+                        onClick = onOpenBackupCenter,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                    SplicedColumnGroup(title = stringResource(R.string.web_dav_set)) {
+                        SearchableSetting("backup.web_dav_url") {
+                            InputSettingItem(
+                                title = stringResource(R.string.web_dav_url),
+                                description = stringResource(R.string.web_dav_url_s),
+                                value = settings.webDavUrl,
+                                defaultValue = "",
+                                onConfirm = { onIntent(BackupConfigIntent.SetWebDavUrl(it)) },
+                            )
+                        }
+                        SearchableSetting("backup.web_dav_account") {
+                            ClickableSettingItem(
+                                title = stringResource(R.string.web_dav_account),
+                                description = stringResource(R.string.web_dav_account_d),
+                                onClick = { onIntent(BackupConfigIntent.OpenWebDavAuth) },
+                            )
+                        }
+                        SearchableSetting("backup.sub_dir") {
+                            InputSettingItem(
+                                title = stringResource(R.string.sub_dir),
+                                value = settings.webDavDir,
+                                defaultValue = "legado",
+                                onConfirm = { onIntent(BackupConfigIntent.SetWebDavDir(it)) },
+                            )
+                        }
+                        SearchableSetting("backup.webdav_device_name") {
+                            InputSettingItem(
+                                title = stringResource(R.string.webdav_device_name),
+                                value = settings.webDavDeviceName,
+                                defaultValue = "",
+                                onConfirm = { onIntent(BackupConfigIntent.SetWebDavDeviceName(it)) },
+                            )
+                        }
+                        SearchableSetting("backup.test_sync_t") {
+                            ClickableSettingItem(
+                                title = stringResource(R.string.test_sync_t),
+                                description = stringResource(R.string.test_sync_d),
+                                onClick = { onIntent(BackupConfigIntent.TestWebDav) },
+                            )
+                        }
+                        SearchableSetting("backup.sync_book_progress_t") {
                             SwitchSettingItem(
-                                title = stringResource(R.string.sync_book_progress_plus_t),
-                                description = stringResource(R.string.sync_book_progress_plus_s),
-                                checked = settings.syncBookProgressPlus,
+                                title = stringResource(R.string.sync_book_progress_t),
+                                description = stringResource(R.string.sync_book_progress_s),
+                                checked = settings.syncBookProgress,
+                                onCheckedChange = { onIntent(BackupConfigIntent.SetSyncBookProgress(it)) },
+                            )
+                        }
+                        if (settings.syncBookProgress) {
+                            SearchableSetting("backup.sync_book_progress_plus_t") {
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.sync_book_progress_plus_t),
+                                    description = stringResource(R.string.sync_book_progress_plus_s),
+                                    checked = settings.syncBookProgressPlus,
+                                    onCheckedChange = {
+                                        onIntent(BackupConfigIntent.SetSyncBookProgressPlus(it))
+                                    },
+                                )
+                            }
+                        }
+                        SearchableSetting("backup.auto_check_new_backup_t") {
+                            SwitchSettingItem(
+                                title = stringResource(R.string.auto_check_new_backup_t),
+                                description = stringResource(R.string.auto_check_new_backup_s),
+                                checked = settings.autoCheckNewBackup,
                                 onCheckedChange = {
-                                    onIntent(BackupConfigIntent.SetSyncBookProgressPlus(it))
+                                    onIntent(BackupConfigIntent.SetAutoCheckNewBackup(it))
                                 },
                             )
                         }
+                        SearchableSetting("backup.backup_sync_mode") {
+                            DropdownListSettingItem(
+                                title = stringResource(R.string.backup_sync_mode),
+                                description = stringResource(R.string.backup_sync_mode_summary),
+                                selectedValue = settings.backupSyncMode,
+                                displayEntries = stringArrayResource(R.array.backup_sync_mode),
+                                entryValues = stringArrayResource(R.array.backup_sync_mode_value),
+                                onValueChange = { onIntent(BackupConfigIntent.SetBackupSyncMode(it)) },
+                            )
+                        }
                     }
-                    SearchableSetting("backup.auto_check_new_backup_t") {
-                        SwitchSettingItem(
-                            title = stringResource(R.string.auto_check_new_backup_t),
-                            description = stringResource(R.string.auto_check_new_backup_s),
-                            checked = settings.autoCheckNewBackup,
-                            onCheckedChange = {
-                                onIntent(BackupConfigIntent.SetAutoCheckNewBackup(it))
-                            },
-                        )
-                    }
-                    SearchableSetting("backup.backup_sync_mode") {
-                        DropdownListSettingItem(
-                            title = stringResource(R.string.backup_sync_mode),
-                            description = stringResource(R.string.backup_sync_mode_summary),
-                            selectedValue = settings.backupSyncMode,
-                            displayEntries = stringArrayResource(R.array.backup_sync_mode),
-                            entryValues = stringArrayResource(R.array.backup_sync_mode_value),
-                            onValueChange = { onIntent(BackupConfigIntent.SetBackupSyncMode(it)) },
-                        )
-                    }
-                }
-                SplicedColumnGroup(title = stringResource(R.string.backup_restore)) {
-                    SearchableSetting("backup.backup_path") {
-                        ClickableSettingItem(
-                            title = stringResource(R.string.backup_path),
-                            description = settings.backupPath ?: stringResource(R.string.select_backup_path),
-                            onClick = {
-                                onIntent(BackupConfigIntent.OpenSheet(BackupConfigSheet.ChooseBackupPath))
-                            },
-                        )
-                    }
-                    SearchableSetting("backup.backup") {
-                        ClickableSettingItem(
-                            title = stringResource(R.string.backup),
-                            description = stringResource(R.string.backup_summary),
-                            onClick = {
-                                onIntent(BackupConfigIntent.OpenSheet(BackupConfigSheet.BackupOptions))
-                            },
-                        )
-                    }
-                    SearchableSetting("backup.restore") {
-                        ClickableSettingItem(
-                            title = stringResource(R.string.restore),
-                            description = stringResource(R.string.restore_summary),
-                            onClick = {
-                                onIntent(BackupConfigIntent.OpenSheet(BackupConfigSheet.RestoreOptions))
-                            },
-                        )
-                    }
-                    SearchableSetting("backup.restore_ignore") {
-                        ClickableSettingItem(
-                            title = stringResource(R.string.restore_ignore),
-                            description = stringResource(R.string.restore_ignore_summary),
-                            onClick = { onIntent(BackupConfigIntent.OpenIgnoreDialog) },
-                        )
-                    }
-                    SearchableSetting("backup.backup_ignore") {
-                        ClickableSettingItem(
-                            title = stringResource(R.string.backup_ignore),
-                            description = stringResource(R.string.backup_ignore_summary),
-                            onClick = { onIntent(BackupConfigIntent.OpenBackupIgnoreDialog) },
-                        )
-                    }
-                    SearchableSetting("backup.menu_import_old_version") {
-                        ClickableSettingItem(
-                            title = stringResource(R.string.menu_import_old_version),
-                            description = stringResource(R.string.import_old_summary),
-                            onClick = { onIntent(BackupConfigIntent.RequestImportOldData) },
-                        )
-                    }
-                    SearchableSetting("backup.only_latest_backup_t") {
-                        SwitchSettingItem(
-                            title = stringResource(R.string.only_latest_backup_t),
-                            description = stringResource(R.string.only_latest_backup_s),
-                            checked = settings.onlyLatestBackup,
-                            onCheckedChange = { onIntent(BackupConfigIntent.SetOnlyLatestBackup(it)) },
-                        )
+                    SplicedColumnGroup(title = stringResource(R.string.backup_restore)) {
+                        SearchableSetting("backup.backup_path") {
+                            ClickableSettingItem(
+                                title = stringResource(R.string.backup_path),
+                                description = settings.backupPath ?: stringResource(R.string.select_backup_path),
+                                onClick = {
+                                    onIntent(BackupConfigIntent.OpenSheet(BackupConfigSheet.ChooseBackupPath))
+                                },
+                            )
+                        }
+                        SearchableSetting("backup.backup") {
+                            ClickableSettingItem(
+                                title = stringResource(R.string.backup),
+                                description = stringResource(R.string.backup_summary),
+                                onClick = {
+                                    onIntent(BackupConfigIntent.OpenSheet(BackupConfigSheet.BackupOptions))
+                                },
+                            )
+                        }
+                        SearchableSetting("backup.restore") {
+                            ClickableSettingItem(
+                                title = stringResource(R.string.restore),
+                                description = stringResource(R.string.restore_summary),
+                                onClick = {
+                                    onIntent(BackupConfigIntent.OpenSheet(BackupConfigSheet.RestoreOptions))
+                                },
+                            )
+                        }
+                        SearchableSetting("backup.restore_ignore") {
+                            ClickableSettingItem(
+                                title = stringResource(R.string.restore_ignore),
+                                description = stringResource(R.string.restore_ignore_summary),
+                                onClick = { onIntent(BackupConfigIntent.OpenIgnoreDialog) },
+                            )
+                        }
+                        SearchableSetting("backup.backup_ignore") {
+                            ClickableSettingItem(
+                                title = stringResource(R.string.backup_ignore),
+                                description = stringResource(R.string.backup_ignore_summary),
+                                onClick = { onIntent(BackupConfigIntent.OpenBackupIgnoreDialog) },
+                            )
+                        }
+                        SearchableSetting("backup.menu_import_old_version") {
+                            ClickableSettingItem(
+                                title = stringResource(R.string.menu_import_old_version),
+                                description = stringResource(R.string.import_old_summary),
+                                onClick = { onIntent(BackupConfigIntent.RequestImportOldData) },
+                            )
+                        }
+                        SearchableSetting("backup.only_latest_backup_t") {
+                            SwitchSettingItem(
+                                title = stringResource(R.string.only_latest_backup_t),
+                                description = stringResource(R.string.only_latest_backup_s),
+                                checked = settings.onlyLatestBackup,
+                                onCheckedChange = { onIntent(BackupConfigIntent.SetOnlyLatestBackup(it)) },
+                            )
+                        }
                     }
                 }
             }
@@ -313,6 +340,66 @@ fun BackupConfigScreen(
 
     BackupConfigSheets(state, onIntent)
     BackupConfigDialogs(state, onIntent)
+}
+
+@Composable
+private fun BackupCenterEntryCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colorScheme = LegadoTheme.colorScheme
+    NormalCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { role = Role.Button },
+        onClick = onClick,
+        cornerRadius = 28.dp,
+        containerColor = colorScheme.primaryContainer,
+        contentColor = colorScheme.onPrimaryContainer,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(colorScheme.onPrimaryContainer.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                AppIcon(
+                    imageVector = Icons.Rounded.CloudUpload,
+                    contentDescription = null,
+                    tint = colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                AppText(
+                    text = stringResource(R.string.backup_center_entry_title),
+                    style = LegadoTheme.typography.titleLargeEmphasized,
+                    color = colorScheme.onPrimaryContainer,
+                )
+                AppText(
+                    text = stringResource(R.string.backup_center_entry_summary),
+                    style = LegadoTheme.typography.bodySmall,
+                    color = colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            AppIcon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
 }
 
 @Composable

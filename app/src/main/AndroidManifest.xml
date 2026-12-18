@@ -5,6 +5,11 @@
     <!-- COUI entry points are isolated behind the Android 14 theme gate. -->
     <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur,top.yukonga.miuix.kmp.glass,com.itos.coui,com.itos.coui.material3,com.itos.coui.icons" />
 
+    <!-- 同一 APK 兼顾手机与 Wear OS；watch 硬件声明为可选，不限制手机安装。 -->
+    <uses-feature
+        android:name="android.hardware.type.watch"
+        android:required="false" />
+
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- 自 Android 17 (API 37) 起本地网络保护强制生效：接受局域网入站连接需要该运行时权限，
          否则 Web 服务对局域网内其他设备不可达。targetSdk < 37 时不得声明该权限。 -->
@@ -225,6 +230,32 @@
                 android:name="com.samsung.android.support.REMOTE_ACTION"
                 android:resource="@xml/spen_remote_actions" />
         </activity>
+        <!-- 手表上传（Compose 独立入口）：alias 默认禁用，手机端不产生第二个桌面图标。
+             Wear OS 上由 WatchLauncherController 在运行时启用 WatchUploadLauncher alias，并禁用
+             MainActivity/Launcher* 旧桌面入口（manifest 的 android:enabled 不按 values-watch 选择，
+             因此不能依赖资源限定符做安装期切换）；MainActivity.onCreate 在手表上兜底跳转到此页。
+             Activity 保持 exported=true，便于在手机模拟器用显式 Intent 强制圆/方预览。 -->
+        <activity
+            android:name=".feature.watch.WatchUploadActivity"
+            android:enableOnBackInvokedCallback="true"
+            android:exported="true"
+            android:label="@string/watch_upload_launcher_label"
+            android:taskAffinity="${applicationId}.watch"
+            android:theme="@style/Theme.Legado.WatchUpload"
+            android:windowSoftInputMode="adjustResize" />
+        <activity-alias
+            android:name=".feature.watch.WatchUploadLauncher"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/watch_upload_launcher_label"
+            android:taskAffinity="${applicationId}.watch"
+            android:targetActivity=".feature.watch.WatchUploadActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <activity
             android:name=".ui.welcome.WelcomeActivity"
             android:configChanges="locale|layoutDirection|uiMode|screenLayout"

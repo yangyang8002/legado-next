@@ -3,6 +3,7 @@ package io.legado.app.di
 import android.os.Build
 import io.legado.app.data.repository.manga.translation.MangaTranslationRepository
 import io.legado.app.domain.gateway.MangaTranslationGateway
+import io.legado.app.feature.backup.BackupCenterViewModel
 import io.legado.app.feature.manga.translation.MangaTranslationViewModel
 import io.legado.app.feature.settings.manga.MangaConfigViewModel
 import io.legado.app.feature.settings.search.SettingsSearchViewModel
@@ -684,6 +685,7 @@ val appModule = module {
     viewModelOf(::ThemeManageViewModel)
     viewModelOf(::OnboardingViewModel)
     viewModelOf(::BackupConfigViewModel)
+    viewModelOf(::BackupCenterViewModel)
     viewModelOf(::LabConfigViewModel)
     viewModelOf(::TranslationConfigViewModel)
     viewModelOf(::AiConfigViewModel)

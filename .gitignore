@@ -31,3 +31,6 @@ replay_pid*.log
 
 # 本地测试书源，不入库
 /resource/
+
+# 本轮交付的签名 APK 与校验清单（大文件，不提交 Git；保留在工作区 dist/）
+/dist/

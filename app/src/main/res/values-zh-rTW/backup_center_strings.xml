@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 繁體中文（台灣）：Material 3 備份中心 -->
+<resources>
+    <!-- 備份設定頁入口 -->
+    <string name="backup_center_entry_title">備份中心</string>
+    <string name="backup_center_entry_summary">雲端上傳、版本管理與一鍵還原</string>
+
+    <!-- 頂列與主卡片 -->
+    <string name="backup_center_title">備份中心</string>
+    <string name="backup_center_hero_eyebrow">WEBDAV · 雲端備份</string>
+    <string name="backup_center_hero_title_ready">雲端備份已就緒</string>
+    <string name="backup_center_hero_title_unconfigured">連接你的 WebDAV 雲端</string>
+    <string name="backup_center_hero_title_checking">正在檢查連線…</string>
+    <string name="backup_center_hero_title_failed">雲端連線需要處理</string>
+    <string name="backup_center_hero_title_idle">雲端備份待命中</string>
+    <string name="backup_center_hero_body_ready">伺服器連線正常，可以立即上傳新備份，或還原下方任意版本。</string>
+    <string name="backup_center_hero_body_unconfigured">填寫 WebDAV 伺服器、帳號和備份資料夾。密碼只儲存在本機，不會顯示。</string>
+    <string name="backup_center_hero_body_checking">正在驗證伺服器位址與帳號權限。</string>
+    <string name="backup_center_hero_body_failed">無法連線 WebDAV 伺服器，請檢查伺服器位址、帳號和網路後重新測試。</string>
+    <string name="backup_center_hero_body_idle">測試連線或重新整理雲端版本，確認伺服器是否可用。</string>
+
+    <!-- 連線狀態 -->
+    <string name="backup_center_status_connected">已連線</string>
+    <string name="backup_center_status_connecting">檢查中</string>
+    <string name="backup_center_status_failed">連線失敗</string>
+    <string name="backup_center_status_unconfigured">未設定</string>
+    <string name="backup_center_status_idle">未測試</string>
+
+    <!-- 伺服器 / 帳號摘要（不顯示密碼） -->
+    <string name="backup_center_info_server">伺服器</string>
+    <string name="backup_center_info_account">帳號</string>
+    <string name="backup_center_info_directory">備份資料夾</string>
+    <string name="backup_center_info_device">裝置</string>
+    <string name="backup_center_info_password">密碼</string>
+    <string name="backup_center_value_not_set">未設定</string>
+    <string name="backup_center_value_server_missing">未設定</string>
+    <string name="backup_center_value_server_default">預設伺服器</string>
+    <string name="backup_center_value_password_saved">已儲存</string>
+
+    <!-- 操作 -->
+    <string name="backup_center_action_upload">立即上傳</string>
+    <string name="backup_center_action_uploading">上傳中…</string>
+    <string name="backup_center_action_test">測試連線</string>
+    <string name="backup_center_action_testing">測試中…</string>
+    <string name="backup_center_action_edit_config">編輯設定</string>
+    <string name="backup_center_action_configure">設定 WebDAV</string>
+    <string name="backup_center_action_cancel">取消</string>
+    <string name="backup_center_action_close">關閉</string>
+    <string name="backup_center_action_restore">還原</string>
+    <string name="backup_center_action_delete">刪除</string>
+    <string name="backup_center_action_save">儲存</string>
+    <string name="backup_center_action_save_and_test">儲存並測試</string>
+    <string name="backup_center_action_saving">正在儲存…</string>
+    <string name="backup_center_action_refresh">重新整理雲端版本</string>
+    <string name="backup_center_action_upload_first">上傳第一份備份</string>
+    <string name="backup_center_action_dismiss_upload_result">關閉上傳結果</string>
+    <string name="backup_center_action_dismiss_restore_result">關閉還原結果</string>
+
+    <!-- 上傳狀態卡片 -->
+    <string name="backup_center_upload_title_running">正在上傳備份</string>
+    <string name="backup_center_upload_title_success">上傳完成</string>
+    <string name="backup_center_upload_title_failed">上傳失敗</string>
+    <string name="backup_center_upload_title_cancelled">已取消上傳</string>
+    <string name="backup_center_upload_body_success">雲端已產生新版本，可在下方查看。</string>
+    <string name="backup_center_upload_body_cancelled">雲端內容未受影響。</string>
+    <string name="backup_center_upload_keep_open">上傳期間請保持此頁面開啟，離開頁面會取消上傳。</string>
+    <string name="backup_center_upload_stage_preparing">正在準備備份…</string>
+    <string name="backup_center_upload_stage_compressing">正在壓縮資料…</string>
+    <string name="backup_center_upload_stage_uploading">正在上傳到 WebDAV…</string>
+    <string name="backup_center_upload_stage_retrying">上傳中斷，正在重試…</string>
+    <string name="backup_center_upload_stage_verifying">正在驗證上傳檔案…</string>
+    <string name="backup_center_upload_stage_finalizing">正在收尾…</string>
+    <string name="backup_center_upload_stage_generic">處理中…</string>
+    <string name="backup_center_upload_attempt">第 %1$d / %2$d 次嘗試</string>
+    <string name="backup_center_upload_progress_bytes">%1$s / %2$s · %3$d%%</string>
+    <string name="backup_center_upload_progress_indeterminate">正在計算上傳大小…</string>
+    <string name="backup_center_upload_cancel">取消上傳</string>
+    <string name="backup_center_upload_retry">重試上傳</string>
+    <string name="backup_center_upload_success_message">備份上傳成功</string>
+    <string name="backup_center_upload_cancelled_message">已取消上傳</string>
+
+    <!-- 還原狀態卡片與確認 -->
+    <string name="backup_center_restore_title_running">正在還原備份</string>
+    <string name="backup_center_restore_title_success">還原完成</string>
+    <string name="backup_center_restore_title_failed">還原失敗</string>
+    <string name="backup_center_restore_body_success">備份已套用。如果部分頁面仍顯示舊資料，請重新進入該頁面。</string>
+    <string name="backup_center_restore_stage_downloading">正在從雲端下載…</string>
+    <string name="backup_center_restore_stage_restoring">正在還原本機資料…</string>
+    <string name="backup_center_restore_stage_finishing">正在收尾…</string>
+    <string name="backup_center_restore_stage_generic">處理中…</string>
+    <string name="backup_center_restore_progress_bytes">%1$s / %2$s · %3$d%%</string>
+    <string name="backup_center_restore_retry">重試還原</string>
+    <string name="backup_center_restore_success_message">備份還原成功</string>
+    <string name="backup_center_restore_named">還原備份 %1$s</string>
+    <string name="backup_center_restore_dialog_title">還原這份雲端備份？</string>
+    <string name="backup_center_restore_dialog_message">還原「%1$s」會覆蓋目前的書籍、閱讀進度與設定（依你的忽略清單處理），此操作無法復原。</string>
+    <string name="backup_center_restore_unknown_target">未知備份</string>
+
+    <!-- 刪除確認 -->
+    <string name="backup_center_delete_named">刪除備份 %1$s</string>
+    <string name="backup_center_delete_dialog_title">刪除這份雲端備份？</string>
+    <string name="backup_center_delete_dialog_message">「%1$s」將從伺服器上永久刪除，此操作無法復原。</string>
+    <string name="backup_center_delete_success_message">備份已刪除</string>
+    <string name="backup_center_delete_failed_message">刪除備份失敗，請檢查連線與權限。</string>
+    <string name="backup_center_deleting">刪除中…</string>
+
+    <!-- 雲端版本清單 -->
+    <string name="backup_center_versions_title">雲端版本</string>
+    <plurals name="backup_center_versions_count">
+        <item quantity="other">%1$d 個版本</item>
+    </plurals>
+    <string name="backup_center_versions_loading">正在讀取雲端版本…</string>
+    <string name="backup_center_versions_empty_title">雲端還沒有備份</string>
+    <string name="backup_center_versions_empty_body">上傳第一份備份，讓書籍、進度和設定更安心。</string>
+    <string name="backup_center_versions_error_title">讀取雲端版本失敗</string>
+    <string name="backup_center_versions_retry">重新載入</string>
+    <string name="backup_center_versions_unconfigured_title">尚未設定 WebDAV</string>
+    <string name="backup_center_versions_unconfigured_body">設定伺服器後即可在這裡查看與還原雲端版本。</string>
+    <string name="backup_center_badge_latest">最新版本</string>
+    <string name="backup_center_badge_legacy">舊版相容</string>
+    <string name="backup_center_badge_legacy_hint">舊版命名，仍可還原</string>
+    <string name="backup_center_version_unknown_size">大小未知</string>
+    <string name="backup_center_version_unknown_device">未知裝置</string>
+    <string name="backup_center_version_legacy_device">舊版命名備份</string>
+
+    <!-- 版本保留 -->
+    <string name="backup_center_policy_title">版本保留</string>
+    <string name="backup_center_policy_body">每次上傳成功後，超出數量的最舊備份會被清理；剛上傳的備份不會被刪除。</string>
+    <string name="backup_center_policy_unlimited">不限</string>
+    <string name="backup_center_policy_count">保留 %1$d 份</string>
+    <string name="backup_center_policy_updated_unlimited">已設定：不限制版本數量</string>
+    <string name="backup_center_policy_updated">已設定：保留 %1$s 份版本</string>
+    <string name="backup_center_policy_save_failed">儲存版本保留設定失敗</string>
+
+    <!-- WebDAV 設定面板 -->
+    <string name="backup_center_config_title">WebDAV 設定</string>
+    <string name="backup_center_config_intro">這裡的設定會同時用於雲端上傳、版本清單與手錶上傳。</string>
+    <string name="backup_center_config_url_label">伺服器位址</string>
+    <string name="backup_center_config_url_placeholder">https://dav.example.com/remote.php/dav/files/me</string>
+    <string name="backup_center_config_url_hint">支援 Nextcloud、Synology、堅果雲等 WebDAV 服務。</string>
+    <string name="backup_center_config_url_required">請填寫伺服器位址。</string>
+    <string name="backup_center_config_dir_label">備份資料夾</string>
+    <string name="backup_center_config_dir_hint">伺服器位址下的子資料夾，留空表示使用根目錄。</string>
+    <string name="backup_center_config_device_label">裝置名稱</string>
+    <string name="backup_center_config_device_placeholder">例如 Mate 70</string>
+    <string name="backup_center_config_device_hint">顯示在雲端版本中，便於區分不同裝置。</string>
+    <string name="backup_center_config_account_label">帳號</string>
+    <string name="backup_center_config_account_hint">WebDAV 服務的登入帳號。</string>
+    <string name="backup_center_config_password_label">密碼</string>
+    <string name="backup_center_config_password_hint">僅儲存在本機，備份中心不會顯示你的密碼。</string>
+    <string name="backup_center_config_show_password">顯示密碼</string>
+    <string name="backup_center_config_hide_password">隱藏密碼</string>
+    <string name="backup_center_config_saved_message">WebDAV 設定已儲存</string>
+    <string name="backup_center_config_save_failed_message">儲存 WebDAV 設定失敗</string>
+
+    <!-- 連線回饋 -->
+    <string name="backup_center_connection_ok_message">連線成功</string>
+    <string name="backup_center_connection_failed_message">連線失敗：%1$s</string>
+    <string name="backup_center_config_required_message">請先完成 WebDAV 設定</string>
+    <string name="backup_center_unknown_error">未知錯誤</string>
+</resources>

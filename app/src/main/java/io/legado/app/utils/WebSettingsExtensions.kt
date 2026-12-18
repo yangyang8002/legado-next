@@ -5,30 +5,38 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
+import io.legado.app.help.webView.WebViewBridgeScripts
 
 /**
  * 设置是否夜间模式。
  * 能否算法反色取决于 WebView 内核版本而非系统版本，用特性检测而不是 SDK_INT 判断；
  * 内核不支持时回落到旧的 forceDark 组合。
+ *
+ * 部分华为/OEM WebView 的特性查询会抛异常；主题只是外观增强，失败时保持系统默认即可，
+ * 不能让它中断页面加载或 JS 注入。
  */
 fun WebSettings.setDarkeningAllowed(allow: Boolean) {
-    if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-        WebSettingsCompat.setAlgorithmicDarkeningAllowed(this, allow)
-        return
-    }
-    if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK_STRATEGY)) {
-        @Suppress("DEPRECATION")
-        WebSettingsCompat.setForceDarkStrategy(
-            this,
-            WebSettingsCompat.DARK_STRATEGY_PREFER_WEB_THEME_OVER_USER_AGENT_DARKENING
-        )
-    }
-    if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
-        @Suppress("DEPRECATION")
-        WebSettingsCompat.setForceDark(
-            this,
-            if (allow) WebSettingsCompat.FORCE_DARK_ON else WebSettingsCompat.FORCE_DARK_OFF
-        )
+    try {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(this, allow)
+            return
+        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK_STRATEGY)) {
+            @Suppress("DEPRECATION")
+            WebSettingsCompat.setForceDarkStrategy(
+                this,
+                WebSettingsCompat.DARK_STRATEGY_PREFER_WEB_THEME_OVER_USER_AGENT_DARKENING
+            )
+        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
+            @Suppress("DEPRECATION")
+            WebSettingsCompat.setForceDark(
+                this,
+                if (allow) WebSettingsCompat.FORCE_DARK_ON else WebSettingsCompat.FORCE_DARK_OFF
+            )
+        }
+    } catch (_: Exception) {
+        // 旧内核/定制 WebView 的特性探测失败时保持默认配色，不影响页面与桥接脚本。
     }
 }
 
@@ -53,8 +61,7 @@ fun WebView.applyDayNight(isDark: Boolean) {
     dispatchConfigurationChanged(configuration)
     settings.setDarkeningAllowed(isDark)
     evaluateJavascript(
-        "window.dispatchEvent(new CustomEvent('legado-theme-change'," +
-            " { detail: { dark: $isDark } }));",
+        WebViewBridgeScripts.themeChangeScript(isDark),
         null,
     )
     postInvalidate()
