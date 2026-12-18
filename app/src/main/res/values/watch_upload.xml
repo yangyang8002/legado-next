@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="watch_upload_window_background">#FF0B0F14</color>
+
+    <!-- 手表上传独立使用轻量深色窗口主题，不继承手机端 AppCompat 主题/启动页。 -->
+    <style name="Theme.Legado.WatchUpload" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/watch_upload_window_background</item>
+        <item name="android:colorBackground">@color/watch_upload_window_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+
+    <!-- Launcher -->
+    <string name="watch_upload_launcher_label">Watch Backup</string>
+
+    <!-- Home / connection -->
+    <string name="watch_upload_status_connected">Connected to WebDAV</string>
+    <string name="watch_upload_status_checking">Checking connection…</string>
+    <string name="watch_upload_status_failed">Connection failed</string>
+    <string name="watch_upload_status_idle">Not checked yet</string>
+    <string name="watch_upload_last_backup">Last backup: %1$s</string>
+    <string name="watch_upload_no_backup">No cloud backup yet</string>
+    <string name="watch_upload_version_count">Cloud versions: %1$d</string>
+    <string name="watch_upload_backup_now">Back up now</string>
+    <string name="watch_upload_refresh">Refresh</string>
+    <string name="watch_upload_config_action">Setup</string>
+    <string name="watch_upload_connection_failed_unknown">Could not reach the WebDAV server.</string>
+    <string name="watch_upload_cancelled">Upload cancelled</string>
+
+    <!-- Unconfigured guide -->
+    <string name="watch_upload_unconfigured_title">Set up WebDAV</string>
+    <string name="watch_upload_unconfigured_body">Add WebDAV to back up from this watch.</string>
+    <string name="watch_upload_unconfigured_phone_hint">Phone: Settings → Backup and restore → Backup center.</string>
+    <string name="watch_upload_unconfigured_action">Set up WebDAV</string>
+
+    <!-- In-watch WebDAV configuration -->
+    <string name="watch_upload_config_title">WebDAV setup</string>
+    <string name="watch_upload_config_url_label">Server URL (blank for Jianguo Cloud)</string>
+    <string name="watch_upload_config_url_hint">https://dav.jianguoyun.com/dav/</string>
+    <string name="watch_upload_config_account_label">Account</string>
+    <string name="watch_upload_config_account_hint">Email or username</string>
+    <string name="watch_upload_config_password_label">Password</string>
+    <string name="watch_upload_config_password_hint">App password</string>
+    <string name="watch_upload_config_device_label">Device name (optional)</string>
+    <string name="watch_upload_config_device_hint">e.g. Watch</string>
+    <string name="watch_upload_config_save_and_test">Save and test</string>
+    <string name="watch_upload_config_saving">Saving…</string>
+    <string name="watch_upload_config_show_password">Show</string>
+    <string name="watch_upload_config_hide_password">Hide</string>
+    <string name="watch_upload_config_error_url_invalid">Enter a valid http:// or https:// server URL</string>
+    <string name="watch_upload_config_error_account_required">Account is required</string>
+    <string name="watch_upload_config_error_password_required">Password is required</string>
+    <string name="watch_upload_config_error_save_failed">Could not save settings: %1$s</string>
+    <string name="watch_upload_config_error_save_failed_unknown">Could not save settings</string>
+
+    <!-- Upload progress -->
+    <string name="watch_upload_stage_preparing">Preparing…</string>
+    <string name="watch_upload_stage_compressing">Compressing…</string>
+    <string name="watch_upload_stage_uploading">Uploading…</string>
+    <string name="watch_upload_stage_retrying">Retrying…</string>
+    <string name="watch_upload_stage_verifying">Verifying…</string>
+    <string name="watch_upload_stage_finalizing">Finishing…</string>
+    <string name="watch_upload_progress_bytes">%1$s / %2$s</string>
+    <string name="watch_upload_progress_attempt">Attempt %1$d of %2$d</string>
+    <string name="watch_upload_progress_percent">%1$d%%</string>
+    <string name="watch_upload_progress_content_description">Upload progress, %1$d%%</string>
+    <string name="watch_upload_progress_content_description_indeterminate">Upload in progress</string>
+    <string name="watch_upload_cancel_upload">Cancel upload</string>
+
+    <!-- Result -->
+    <string name="watch_upload_success_title">Backup uploaded</string>
+    <string name="watch_upload_success_versions">Cloud now has %1$d versions</string>
+    <string name="watch_upload_done">Done</string>
+    <string name="watch_upload_failure_title">Upload failed</string>
+    <string name="watch_upload_failure_unknown">Unknown error. Check the server setup and network, then retry.</string>
+    <string name="watch_upload_retry">Retry</string>
+    <string name="watch_upload_back">Back</string>
+
+    <!-- Relative time -->
+    <string name="watch_upload_relative_just_now">just now</string>
+    <string name="watch_upload_relative_minutes">%1$d min ago</string>
+    <string name="watch_upload_relative_hours">%1$d hr ago</string>
+    <string name="watch_upload_relative_days">%1$d days ago</string>
+</resources>

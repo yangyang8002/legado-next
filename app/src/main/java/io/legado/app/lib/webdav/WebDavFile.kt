@@ -1,5 +1,7 @@
 package io.legado.app.lib.webdav
 
+import okhttp3.OkHttpClient
+
 /**
  * webDavFile
  */
@@ -12,8 +14,9 @@ class WebDavFile(
     val size: Long,
     val contentType: String,
     val resourceType: String,
-    val lastModify: Long
-) : WebDav(urlStr, authorization) {
+    val lastModify: Long,
+    baseClient: OkHttpClient? = null,
+) : WebDav(urlStr, authorization, baseClient) {
 
     val isDir by lazy {
         isDir(contentType, resourceType)

@@ -11,6 +11,7 @@ import android.webkit.WebView
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import io.legado.app.R
+import io.legado.app.help.webView.WebViewBridgeScripts
 import io.legado.app.ui.dict.DictActivity
 import io.legado.app.ui.widget.components.WebViewContainerCompose
 import io.legado.app.utils.toastOnUi
@@ -35,14 +36,7 @@ class VisibleWebView(
             }
         }, "TextSelectionBridge")
 
-        val js = """
-            document.addEventListener('selectionchange', function() {
-                const text = window.getSelection().toString();
-                if (text) {
-                    TextSelectionBridge.onTextSelected(text);
-                }
-            });
-        """.trimIndent()
+        val js = WebViewBridgeScripts.selectionChangeScript("TextSelectionBridge")
         evaluateJavascript(js, null)
     }
 

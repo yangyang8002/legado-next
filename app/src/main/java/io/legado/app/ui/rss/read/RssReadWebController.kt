@@ -41,6 +41,7 @@ import io.legado.app.help.http.newCallResponse
 import io.legado.app.help.http.okHttpClient
 import io.legado.app.help.http.text
 import io.legado.app.help.webView.WebJsExtensions
+import io.legado.app.help.webView.WebViewBridgeScripts
 import io.legado.app.lib.dialogs.SelectItem
 import io.legado.app.lib.dialogs.selector
 import io.legado.app.model.Download
@@ -192,7 +193,12 @@ internal fun configureRssReadWebView(
                 return WebResourceResponse(
                     "text/javascript",
                     "utf-8",
-                    ByteArrayInputStream("(() => {${WebJsExtensions.JS_INJECTION}\n$preloadJs\n})();".toByteArray())
+                    ByteArrayInputStream(
+                        WebViewBridgeScripts.preloadScript(
+                            WebJsExtensions.JS_INJECTION,
+                            preloadJs,
+                        ).toByteArray()
+                    )
                 )
             }
             val blacklist = source.contentBlacklist?.splitNotBlank(",")

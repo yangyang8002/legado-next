@@ -265,6 +265,7 @@ internal fun Preferences.toBackupSettings(): BackupSettings = BackupSettings(
     onlyLatestBackup = compatDsBoolean(PreferKey.onlyLatestBackup) ?: true,
     backupSyncMode = compatDsString(PreferKey.backupSyncMode) ?: "both",
     backupPath = compatDsString(PreferKey.backupPath),
+    webDavVersionLimit = compatDsInt(PreferKey.webDavVersionLimit) ?: 0,
 )
 
 internal fun BackupSettings.toPrefMap(): Map<String, Any?> = mapOf(
@@ -279,6 +280,7 @@ internal fun BackupSettings.toPrefMap(): Map<String, Any?> = mapOf(
     PreferKey.onlyLatestBackup to onlyLatestBackup,
     PreferKey.backupSyncMode to backupSyncMode,
     PreferKey.backupPath to backupPath,
+    PreferKey.webDavVersionLimit to webDavVersionLimit,
 )
 
 internal fun Preferences.toAppShellSettings(): AppShellSettings = AppShellSettings(

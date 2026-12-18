@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="watch_upload_launcher_label">手錶備份</string>
+
+    <string name="watch_upload_status_connected">已連線 WebDAV</string>
+    <string name="watch_upload_status_checking">正在檢查連線…</string>
+    <string name="watch_upload_status_failed">連線失敗</string>
+    <string name="watch_upload_status_idle">尚未檢查連線</string>
+    <string name="watch_upload_last_backup">上次備份：%1$s</string>
+    <string name="watch_upload_no_backup">尚無雲端備份</string>
+    <string name="watch_upload_version_count">雲端版本：%1$d</string>
+    <string name="watch_upload_backup_now">立即上傳</string>
+    <string name="watch_upload_refresh">重新整理</string>
+    <string name="watch_upload_config_action">設定</string>
+    <string name="watch_upload_connection_failed_unknown">無法連線 WebDAV 伺服器。</string>
+    <string name="watch_upload_cancelled">已取消上傳</string>
+
+    <string name="watch_upload_unconfigured_title">設定 WebDAV</string>
+    <string name="watch_upload_unconfigured_body">填寫 WebDAV 伺服器與帳號，即可在手錶上備份。</string>
+    <string name="watch_upload_unconfigured_phone_hint">手機端：設定 → 備份與復原 → 備份中心</string>
+    <string name="watch_upload_unconfigured_action">設定 WebDAV</string>
+
+    <string name="watch_upload_config_title">WebDAV 設定</string>
+    <string name="watch_upload_config_url_label">伺服器位址（留空用堅果雲）</string>
+    <string name="watch_upload_config_url_hint">https://dav.jianguoyun.com/dav/</string>
+    <string name="watch_upload_config_account_label">帳號</string>
+    <string name="watch_upload_config_account_hint">電子郵件或使用者名稱</string>
+    <string name="watch_upload_config_password_label">密碼</string>
+    <string name="watch_upload_config_password_hint">應用程式密碼</string>
+    <string name="watch_upload_config_device_label">裝置名稱（選填）</string>
+    <string name="watch_upload_config_device_hint">例如：手錶</string>
+    <string name="watch_upload_config_save_and_test">儲存並測試</string>
+    <string name="watch_upload_config_saving">正在儲存…</string>
+    <string name="watch_upload_config_show_password">顯示</string>
+    <string name="watch_upload_config_hide_password">隱藏</string>
+    <string name="watch_upload_config_error_url_invalid">請填寫有效的 http:// 或 https:// 伺服器位址</string>
+    <string name="watch_upload_config_error_account_required">請填寫帳號</string>
+    <string name="watch_upload_config_error_password_required">請填寫密碼</string>
+    <string name="watch_upload_config_error_save_failed">儲存設定失敗：%1$s</string>
+    <string name="watch_upload_config_error_save_failed_unknown">儲存設定失敗</string>
+
+    <string name="watch_upload_stage_preparing">正在準備…</string>
+    <string name="watch_upload_stage_compressing">正在壓縮備份…</string>
+    <string name="watch_upload_stage_uploading">正在上傳…</string>
+    <string name="watch_upload_stage_retrying">正在重試…</string>
+    <string name="watch_upload_stage_verifying">正在驗證上傳…</string>
+    <string name="watch_upload_stage_finalizing">正在收尾…</string>
+    <string name="watch_upload_progress_bytes">%1$s / %2$s</string>
+    <string name="watch_upload_progress_attempt">第 %1$d/%2$d 次嘗試</string>
+    <string name="watch_upload_progress_percent">%1$d%%</string>
+    <string name="watch_upload_progress_content_description">上傳進度，%1$d%%</string>
+    <string name="watch_upload_progress_content_description_indeterminate">正在上傳</string>
+    <string name="watch_upload_cancel_upload">取消上傳</string>
+
+    <string name="watch_upload_success_title">備份成功</string>
+    <string name="watch_upload_success_versions">雲端現有 %1$d 個版本</string>
+    <string name="watch_upload_done">完成</string>
+    <string name="watch_upload_failure_title">上傳失敗</string>
+    <string name="watch_upload_failure_unknown">未知錯誤。請檢查伺服器設定與網路後重試。</string>
+    <string name="watch_upload_retry">重試</string>
+    <string name="watch_upload_back">返回</string>
+
+    <string name="watch_upload_relative_just_now">剛剛</string>
+    <string name="watch_upload_relative_minutes">%1$d 分鐘前</string>
+    <string name="watch_upload_relative_hours">%1$d 小時前</string>
+    <string name="watch_upload_relative_days">%1$d 天前</string>
+</resources>

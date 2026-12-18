@@ -7,6 +7,11 @@ import io.legado.app.data.appDb
 import io.legado.app.data.entities.Book
 import io.legado.app.data.entities.BookProgress
 import io.legado.app.exception.NoStackTraceException
+import io.legado.app.domain.model.WebDavBackup
+import io.legado.app.domain.model.WebDavBackupPolicy
+import io.legado.app.domain.model.WebDavBackupProgress
+import io.legado.app.domain.model.WebDavRestoreProgress
+import io.legado.app.domain.model.WebDavRestoreStage
 import io.legado.app.domain.gateway.BackupSettingsGateway
 import io.legado.app.help.config.LocalConfig
 import io.legado.app.help.storage.Backup
@@ -14,10 +19,10 @@ import io.legado.app.help.storage.BackupRestoreLock
 import io.legado.app.help.storage.Restore
 import io.legado.app.lib.webdav.Authorization
 import io.legado.app.lib.webdav.WebDav
+import io.legado.app.lib.webdav.WebDavErrorType
 import io.legado.app.lib.webdav.WebDavException
 import io.legado.app.lib.webdav.WebDavFile
 import io.legado.app.model.remote.RemoteBookWebDav
-import io.legado.app.utils.AlphanumComparator
 import io.legado.app.utils.FileUtils
 import io.legado.app.utils.GSON
 import io.legado.app.utils.NetworkUtils
@@ -27,6 +32,7 @@ import io.legado.app.utils.fromJsonObject
 import io.legado.app.utils.isJson
 import io.legado.app.utils.normalizeFileName
 import io.legado.app.utils.toastOnUi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -132,7 +138,7 @@ object AppWebDav {
             // 配置没变时状态只会是 Ready 或 Unconfigured，两者都无需重新网络初始化。
             if (appliedConfig == config) return
 
-            if (config.account.isEmpty() || config.password.isEmpty()) {
+            if (config.account.isBlank() || config.password.isEmpty()) {
                 appliedConfig = config
                 authorization = null
                 defaultBookWebDav = null
@@ -141,27 +147,29 @@ object AppWebDav {
             }
 
             _configState.value = WebDavConfigState.Preparing
-            kotlin.runCatching {
+            try {
                 val mAuthorization = Authorization(config.account, config.password)
-                checkAuthorization(mAuthorization)
-                WebDav(rootWebDavUrl, mAuthorization).makeAsDir()
-                WebDav(bookProgressUrl, mAuthorization).makeAsDir()
-                WebDav(exportsWebDavUrl, mAuthorization).makeAsDir()
-                WebDav(bgWebDavUrl, mAuthorization).makeAsDir()
-                val rootBooksUrl = "${rootWebDavUrl}books/"
-                defaultBookWebDav = RemoteBookWebDav(rootBooksUrl, mAuthorization)
-                authorization = mAuthorization
+                applyAuthorization(mAuthorization)
                 _configState.value = WebDavConfigState.Ready
-            }.onFailure { e ->
+                // appliedConfig 只在成功时推进，失败留白以便下次设置变化或显式调用时重试。
+                appliedConfig = config
+            } catch (e: CancellationException) {
+                resetAfterFailedConfig()
+                _configState.value = WebDavConfigState.Idle
+                throw e
+            } catch (e: Exception) {
                 // 不再静默：此前异常被吞掉，UI 上表现为进度同步入口无声消失。
-                authorization = null
-                defaultBookWebDav = null
+                resetAfterFailedConfig()
                 _configState.value = WebDavConfigState.Failed(e.localizedMessage)
                 AppLog.put("webDav初始化失败\n${e.localizedMessage}", e)
             }
-            // appliedConfig 只在成功时推进，失败留白以便下次设置变化或显式调用时重试。
-            if (_configState.value == WebDavConfigState.Ready) appliedConfig = config
         }
+    }
+
+    private fun resetAfterFailedConfig() {
+        appliedConfig = null
+        authorization = null
+        defaultBookWebDav = null
     }
 
     /**
@@ -179,6 +187,25 @@ object AppWebDav {
         upConfig()
     }
 
+    /**
+     * 备份/恢复等写操作前的就绪检查：未配置或此前初始化失败时抛出带原因的
+     * [WebDavException]，不重复触发已失败的初始化（由用户显式测试连接或配置变化重试）。
+     */
+    @Throws(WebDavException::class)
+    suspend fun requireReady() {
+        if (isOk) return
+        if (!isConfigured) {
+            _configState.value = WebDavConfigState.Unconfigured
+            throw WebDavException("WebDAV 未配置：请先在备份设置中填写账号和密码")
+        }
+        if (_configState.value == WebDavConfigState.Idle) {
+            upConfig()
+        }
+        if (isOk) return
+        val message = (configState.value as? WebDavConfigState.Failed)?.message
+        throw WebDavException(message ?: "WebDAV 初始化失败：请检查网络与账号设置")
+    }
+
     private data class AppliedWebDavConfig(
         val url: String,
         val account: String,
@@ -188,42 +215,184 @@ object AppWebDav {
 
     @Throws(WebDavException::class)
     private suspend fun checkAuthorization(authorization: Authorization) {
-        if (!WebDav(rootWebDavUrl, authorization).check()) {
-            //appCtx.removePref(PreferKey.webDavPassword)
-            appCtx.toastOnUi(R.string.webdav_application_authorization_error)
-            throw WebDavException(appCtx.getString(R.string.webdav_application_authorization_error))
+        try {
+            WebDav(rootWebDavUrl, authorization).checkOrThrow()
+        } catch (e: WebDavException) {
+            // 鉴权/权限失败沿用既有可本地化文案，同时保留状态码与分类供 UI/日志区分；
+            // 网络/5xx/429 等失败保留各自消息与分类，不再一律伪装成「授权错误」。
+            if (e.errorType == WebDavErrorType.AUTHENTICATION ||
+                e.errorType == WebDavErrorType.ACCESS_DENIED
+            ) {
+                throw WebDavException(
+                    msg = appCtx.getString(R.string.webdav_application_authorization_error),
+                    statusCode = e.statusCode,
+                    errorType = e.errorType,
+                    cause = e,
+                )
+            }
+            throw e
+        }
+    }
+
+    @Throws(WebDavException::class)
+    private suspend fun applyAuthorization(authorization: Authorization) {
+        checkAuthorization(authorization)
+        // 目录可能尚未创建：checkOrThrow() 对 404 放行，这里必须确认每个目录真实可用，
+        // 否则会把 MKCOL 失败误当成初始化成功；makeAsDirOrThrow 保留 401/403/5xx/网络分类。
+        listOf(rootWebDavUrl, bookProgressUrl, exportsWebDavUrl, bgWebDavUrl).forEach { url ->
+            WebDav(url, authorization).makeAsDirOrThrow()
+        }
+        defaultBookWebDav = RemoteBookWebDav("${rootWebDavUrl}books/", authorization)
+        this.authorization = authorization
+    }
+
+    /**
+     * 真正访问网络的连接测试：校验账号、确保目录可创建、更新 [configState]。
+     * 失败不抛（取消除外），由 [Result] 交给调用方展示。
+     */
+    suspend fun testConnection(): Result<Unit> {
+        return configMutex.withLock {
+            val settings = backupGateway.currentSettings
+            if (settings.webDavAccount.isBlank() || settings.webDavPassword.isEmpty()) {
+                resetAfterFailedConfig()
+                _configState.value = WebDavConfigState.Unconfigured
+                return@withLock Result.failure<Unit>(
+                    WebDavException("WebDAV 未配置：请先填写账号和密码")
+                )
+            }
+            _configState.value = WebDavConfigState.Preparing
+            try {
+                val mAuthorization = Authorization(
+                    settings.webDavAccount,
+                    settings.webDavPassword,
+                )
+                applyAuthorization(mAuthorization)
+                _configState.value = WebDavConfigState.Ready
+                appliedConfig = AppliedWebDavConfig(
+                    url = settings.webDavUrl,
+                    account = settings.webDavAccount,
+                    password = settings.webDavPassword,
+                    dir = settings.webDavDir,
+                )
+                Result.success(Unit)
+            } catch (e: CancellationException) {
+                resetAfterFailedConfig()
+                _configState.value = WebDavConfigState.Idle
+                throw e
+            } catch (e: Exception) {
+                resetAfterFailedConfig()
+                _configState.value = WebDavConfigState.Failed(e.localizedMessage)
+                AppLog.put("WebDAV 连接测试失败\n${e.localizedMessage}", e)
+                Result.failure<Unit>(e)
+            }
+        }
+    }
+
+    /** 列出云端备份版本（最新在前，含旧版命名；仅文件）。 */
+    @Throws(Exception::class)
+    suspend fun getBackups(): List<WebDavBackup> {
+        requireReady()
+        val auth = authorization
+            ?: throw WebDavException("WebDAV 未配置：请先填写账号和密码")
+        return WebDav(rootWebDavUrl, auth).listFiles()
+            .asSequence()
+            .filterNot { it.isDir }
+            .mapNotNull {
+                WebDavBackupPolicy.toWebDavBackup(
+                    name = it.displayName,
+                    lastModify = it.lastModify,
+                    size = it.size,
+                )
+            }
+            .toList()
+            .let(WebDavBackupPolicy::sortNewestFirst)
+    }
+
+    /** 删除指定远端备份：true=远端确认已不存在（含 404），false=请求失败。 */
+    suspend fun deleteBackup(name: String): Boolean {
+        if (!WebDavBackupPolicy.isBackupFileName(name)) return false
+        val auth = authorization ?: return false
+        return WebDav(rootWebDavUrl + name, auth).delete()
+    }
+
+    /**
+     * 上传成功后校验远端文件确实存在且大小一致（服务端未返回大小时只校验存在）。
+     * 校验失败抛 [WebDavException]，避免把未落盘的 PUT 当成功。
+     */
+    @Throws(WebDavException::class)
+    suspend fun verifyBackUp(name: String, expectedSize: Long = 0L) {
+        val auth = authorization
+            ?: throw WebDavException("WebDAV 未配置：请先填写账号和密码")
+        val remote = WebDav(rootWebDavUrl + name, auth).getWebDavFile()
+            ?: throw WebDavException(
+                "上传校验失败：云端未找到 $name",
+                errorType = WebDavErrorType.NOT_FOUND,
+            )
+        if (remote.isDir) {
+            throw WebDavException(
+                "上传校验失败：$name 不是文件",
+                errorType = WebDavErrorType.PROTOCOL,
+            )
+        }
+        if (expectedSize > 0L && remote.size > 0L && remote.size != expectedSize) {
+            throw WebDavException(
+                "上传校验失败：云端文件大小不一致（本地 $expectedSize，云端 ${remote.size}）",
+                errorType = WebDavErrorType.PROTOCOL,
+            )
+        }
+    }
+
+    /**
+     * 按 `webDavVersionLimit` 清理最旧的远端备份；0/负数表示保留全部。
+     * 永不删除 [keepName]（刚上传成功的文件）。清理失败只记录日志，不影响已成功的上传。
+     */
+    suspend fun cleanupOldBackups(keepName: String) {
+        val limit = backupGateway.currentSettings.webDavVersionLimit
+        if (limit <= 0) return
+        val auth = authorization ?: return
+        try {
+            val backups = getBackups()
+            WebDavBackupPolicy.planRetention(backups, limit, keepName).forEach { old ->
+                currentCoroutineContext().ensureActive()
+                if (!WebDav(rootWebDavUrl + old.name, auth).delete()) {
+                    AppLog.put("WebDav清理旧备份失败：${old.name}")
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.put("WebDav清理旧备份失败\n${e.localizedMessage}", e)
         }
     }
 
     @Throws(Exception::class)
     suspend fun getBackupNames(): ArrayList<String> {
-        val names = arrayListOf<String>()
-        authorization?.let {
-            var files = WebDav(rootWebDavUrl, it).listFiles()
-            files = files.sortedWith { o1, o2 ->
-                AlphanumComparator.compare(o1.displayName, o2.displayName)
-            }.reversed()
-            files.forEach { webDav ->
-                val name = webDav.displayName
-                if (name.startsWith("backup")) {
-                    names.add(name)
-                }
-            }
-        } ?: throw NoStackTraceException("webDav没有配置")
-        return names
+        return ArrayList(getBackups().map { it.name })
     }
 
     @Throws(WebDavException::class)
-    suspend fun restoreWebDav(name: String) {
-        authorization?.let {
-            val webDav = WebDav(rootWebDavUrl + name, it)
-            BackupRestoreLock.withLock {
-                webDav.downloadTo(Backup.zipFilePath, true)
-                FileUtils.delete(Backup.backupPath)
-                ZipUtils.unZipToPath(File(Backup.zipFilePath), Backup.backupPath)
-                Restore.restoreUnzipped(Backup.backupPath)
-                LocalConfig.lastBackup = System.currentTimeMillis()
+    suspend fun restoreWebDav(
+        name: String,
+        onProgress: (WebDavRestoreProgress) -> Unit = {},
+    ) {
+        if (!WebDavBackupPolicy.isBackupFileName(name)) {
+            throw WebDavException("无效的备份文件名：$name")
+        }
+        requireReady()
+        val auth = authorization
+            ?: throw WebDavException("WebDAV 未配置：请先填写账号和密码")
+        val webDav = WebDav(rootWebDavUrl + name, auth)
+        BackupRestoreLock.withLock {
+            onProgress(WebDavRestoreProgress(WebDavRestoreStage.Downloading))
+            webDav.downloadTo(Backup.zipFilePath, true) { progress ->
+                onProgress(progress)
             }
+            onProgress(WebDavRestoreProgress(WebDavRestoreStage.Restoring))
+            FileUtils.delete(Backup.backupPath)
+            ZipUtils.unZipToPath(File(Backup.zipFilePath), Backup.backupPath)
+            Restore.restoreUnzipped(Backup.backupPath)
+            onProgress(WebDavRestoreProgress(WebDavRestoreStage.Finishing))
+            LocalConfig.lastBackup = System.currentTimeMillis()
         }
     }
 
@@ -237,47 +406,33 @@ object AppWebDav {
 
     suspend fun lastBackUp(): Result<WebDavFile?> {
         return kotlin.runCatching {
-            authorization?.let {
-                var lastBackupFile: WebDavFile? = null
-                WebDav(rootWebDavUrl, it).listFiles().reversed().forEach { webDavFile ->
-                    if (webDavFile.displayName.startsWith("backup")) {
-                        if (lastBackupFile == null
-                            || webDavFile.lastModify > lastBackupFile.lastModify
-                        ) {
-                            lastBackupFile = webDavFile
-                        }
-                    }
+            val auth = authorization ?: return@runCatching null
+            WebDav(rootWebDavUrl, auth).listFiles()
+                .filter {
+                    !it.isDir && WebDavBackupPolicy.isBackupFileName(it.displayName)
                 }
-                lastBackupFile
-            }
+                .maxByOrNull { it.lastModify }
         }
     }
 
     suspend fun testWebDav(): Boolean {
-        return kotlin.runCatching {
-            val account = backupGateway.currentSettings.webDavAccount
-            val password = backupGateway.currentSettings.webDavPassword
-            if (account.isNullOrEmpty() || password.isNullOrEmpty()) {
-                appCtx.toastOnUi("账号或密码为空")
-                return false
-            }
-
-            val auth = Authorization(account, password)
-            checkAuthorization(auth)
-
-            // 上游 check() 会真正建立 configuredWebDav；这里同样落一次配置，
-            // 否则「测试同步」通过后 authorization 仍是空，阅读界面的进度同步入口不会出现。
-            upConfig()
-
-            appCtx.toastOnUi("WebDAV 服务可用")
-            true
-        }.getOrElse {
-            it.printStackTrace()
-            if (it !is WebDavException) {
-                appCtx.toastOnUi(it.message ?: "未知错误")
-            }
-            false
+        val settings = backupGateway.currentSettings
+        if (settings.webDavAccount.isBlank() || settings.webDavPassword.isEmpty()) {
+            appCtx.toastOnUi("账号或密码为空")
+            return false
         }
+        return testConnection().fold(
+            onSuccess = {
+                appCtx.toastOnUi("WebDAV 服务可用")
+                true
+            },
+            onFailure = { error ->
+                if (error is CancellationException) throw error
+                AppLog.put("WebDAV 测试失败\n${error.localizedMessage}", error)
+                appCtx.toastOnUi(error.localizedMessage ?: "未知错误")
+                false
+            },
+        )
     }
 
 
@@ -285,14 +440,20 @@ object AppWebDav {
     /**
      * webDav备份
      * @param fileName 备份文件名
+     * @param onProgress 真实上传字节进度与重试阶段
      */
     @Throws(Exception::class)
-    suspend fun backUpWebDav(fileName: String) {
-        if (!NetworkUtils.isAvailable()) return
-        authorization?.let {
-            val putUrl = "$rootWebDavUrl$fileName"
-            WebDav(putUrl, it).upload(Backup.zipFilePath)
-        }
+    suspend fun backUpWebDav(
+        fileName: String,
+        onProgress: (WebDavBackupProgress) -> Unit = {},
+    ) {
+        val auth = authorization
+            ?: throw WebDavException("WebDAV 未配置：请先填写账号和密码")
+        val putUrl = "$rootWebDavUrl$fileName"
+        WebDav(putUrl, auth).upload(
+            localPath = Backup.zipFilePath,
+            onProgress = onProgress,
+        )
     }
 
     /**

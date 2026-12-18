@@ -157,6 +157,7 @@ import io.legado.app.ui.config.ai.AiProviderEditRouteScreen
 import io.legado.app.ui.config.ai.prompt.AiPromptConfigRouteScreen
 import io.legado.app.ui.config.ai.summary.AiSummaryConfigRouteScreen
 import io.legado.app.ui.config.backupConfig.BackupConfigRouteScreen
+import io.legado.app.feature.backup.BackupCenterRouteScreen
 import io.legado.app.ui.config.coverConfig.CoverAlbumManageRouteScreen
 import io.legado.app.ui.config.coverConfig.CoverConfigRouteScreen
 import io.legado.app.ui.config.bubble.BubbleConfigRouteScreen
@@ -770,6 +771,10 @@ fun MainActivity.mainEntryProvider(
 
     entry<MainRouteSettingsBackup> {
         SettingsDestinationContent(SettingsSearchPage.Backup, onNavigateBack)
+    }
+
+    entry<MainRouteSettingsBackupCenter> {
+        BackupCenterRouteScreen(onBackClick = { onNavigateBack() })
     }
 
     entry<MainRouteSettingsAi> {
@@ -2257,7 +2262,10 @@ private fun MainEntryNavigation.SettingsDestinationContent(
             )
         }
         SettingsSearchPage.Backup -> {
-            BackupConfigRouteScreen(onBackClick = { onNavigateBack() })
+            BackupConfigRouteScreen(
+                onBackClick = { onNavigateBack() },
+                onOpenBackupCenter = { pushRoute(MainRouteSettingsBackupCenter) },
+            )
         }
         SettingsSearchPage.Ai -> {
             AiConfigRouteScreen(

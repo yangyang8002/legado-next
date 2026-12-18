@@ -102,6 +102,9 @@ data object MainRouteSettingsTheme : MainRoute
 data object MainRouteSettingsBackup : MainRoute
 
 @Serializable
+data object MainRouteSettingsBackupCenter : MainRoute
+
+@Serializable
 data object MainRouteSettingsAi : MainRoute
 
 @Serializable

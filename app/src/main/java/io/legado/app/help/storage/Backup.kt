@@ -8,6 +8,8 @@ import io.legado.app.constant.AppLog
 import io.legado.app.constant.PreferKey
 import io.legado.app.data.repository.HttpTtsRepository
 import io.legado.app.data.appDb
+import io.legado.app.domain.model.WebDavBackupProgress
+import io.legado.app.domain.model.WebDavBackupStage
 import io.legado.app.domain.gateway.BackupSettingsGateway
 import io.legado.app.domain.gateway.ReadStyleGateway
 import io.legado.app.exception.NoStackTraceException
@@ -33,6 +35,7 @@ import io.legado.app.utils.normalizeFileName
 import io.legado.app.utils.openOutputStream
 import io.legado.app.utils.outputStream
 import io.legado.app.utils.writeToOutputStream
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -130,7 +133,19 @@ object Backup {
                     if (shouldBackup()) {
                         val backupZipFileName = getNowZipFileName()
                         if (!AppWebDav.hasBackUp(backupZipFileName)) {
-                            backup(context, backupSettingsGateway.currentSettings.backupPath)
+                            // 自动备份在未配置 WebDAV 时仍只做本地备份；显式选择 both/webdav
+                            // 时则由 backup() 严格校验 WebDAV，不再静默吞掉上传失败。
+                            val mode = if (AppWebDav.isConfigured) "both" else "local"
+                            try {
+                                backup(
+                                    context,
+                                    backupSettingsGateway.currentSettings.backupPath,
+                                    mode = mode,
+                                )
+                            } finally {
+                                FileUtils.delete(backupPath)
+                                FileUtils.delete(zipFilePath)
+                            }
                         } else {
                             LocalConfig.lastBackup = System.currentTimeMillis()
                         }
@@ -142,16 +157,39 @@ object Backup {
         }
     }
 
-    suspend fun backupLocked(context: Context, path: String?, mode: String = "both") {
+    suspend fun backupLocked(
+        context: Context,
+        path: String?,
+        mode: String = "both",
+        onProgress: (WebDavBackupProgress) -> Unit = {},
+    ) {
         BackupRestoreLock.withLock {
             withContext(IO) {
-                backup(context, path, mode)
+                try {
+                    backup(context, path, mode, onProgress)
+                } finally {
+                    // 压缩前写 JSON 阶段被取消/失败时也可能留下临时目录，统一收尾。
+                    FileUtils.delete(backupPath)
+                    FileUtils.delete(zipFilePath)
+                }
             }
         }
     }
 
-    private suspend fun backup(context: Context, path: String?, mode: String = "both") {
+    private suspend fun backup(
+        context: Context,
+        path: String?,
+        mode: String = "both",
+        onProgress: (WebDavBackupProgress) -> Unit = {},
+    ) {
         LogUtils.d(TAG, "开始备份 path:$path")
+        onProgress(WebDavBackupProgress(WebDavBackupStage.PREPARING))
+        // 显式选择 webdav/both 时必须真正上传并把失败抛给调用方；只有自动备份在未配置
+        // WebDAV 时会降级为 local 调用（见 autoBack）。
+        val uploadToWebDav = mode == "webdav" || mode == "both"
+        if (mode == "webdav") {
+            AppWebDav.requireReady()
+        }
         LocalConfig.lastBackup = System.currentTimeMillis()
         val aes = BackupAES()
         FileUtils.delete(backupPath)
@@ -332,7 +370,12 @@ object Backup {
         } else {
             zipFileName
         }
-        if (ZipUtils.zipFiles(paths, zipFilePath)) {
+        onProgress(WebDavBackupProgress(WebDavBackupStage.COMPRESSING))
+        if (!ZipUtils.zipFiles(paths, zipFilePath)) {
+            throw IllegalStateException("备份压缩失败")
+        }
+        val zipSize = File(zipFilePath).length()
+        try {
             if (mode == "both" || mode == "local") {
                 when {
                     path.isNullOrBlank() -> {
@@ -348,16 +391,39 @@ object Backup {
                     }
                 }
             }
-            if (mode == "both" || mode == "webdav") {
+            if (uploadToWebDav) {
+                onProgress(
+                    WebDavBackupProgress(
+                        stage = WebDavBackupStage.UPLOADING,
+                        bytesSent = 0L,
+                        totalBytes = zipSize,
+                    )
+                )
                 try {
-                    AppWebDav.backUpWebDav(zipFileName)
+                    AppWebDav.requireReady()
+                    AppWebDav.backUpWebDav(zipFileName) { progress ->
+                        onProgress(progress)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
-                    AppLog.put("上传备份至webdav失败\n$e", e)
+                    // 以前这里把上传失败吞掉并返回成功；现在记录后必须继续抛给调用方。
+                    AppLog.put("上传备份至webdav失败\n${e.localizedMessage}", e)
+                    throw e
                 }
+                onProgress(WebDavBackupProgress(WebDavBackupStage.VERIFYING))
+                AppWebDav.verifyBackUp(zipFileName, zipSize)
+                onProgress(WebDavBackupProgress(WebDavBackupStage.FINALIZING))
+                AppWebDav.cleanupOldBackups(zipFileName)
+            } else {
+                onProgress(WebDavBackupProgress(WebDavBackupStage.FINALIZING))
             }
+        } finally {
+            // 任何失败/取消（包括压缩前写 JSON 阶段）都要清掉临时解压目录与 zip，
+            // 避免下次备份读到残留，也避免取消后遗留 tmp_backup.zip。
+            FileUtils.delete(backupPath)
+            FileUtils.delete(zipFilePath)
         }
-        FileUtils.delete(backupPath)
-        FileUtils.delete(zipFilePath)
         currentCoroutineContext().ensureActive()
         readStyleGateway.allBackgroundImagePaths().map {
             if (it.contains(File.separator)) {
