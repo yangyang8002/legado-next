@@ -3,6 +3,7 @@ package io.legado.app.feature.watch
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.util.Log
 
 /**
@@ -24,6 +25,12 @@ import android.util.Log
  */
 object WatchLauncherController {
     private const val TAG = "WatchLauncher"
+
+    /** 手表级小屏兜底：部分国产/旧手表不声明 FEATURE_WATCH，按最小宽度识别。 */
+    internal const val MAX_WATCH_SMALLEST_WIDTH_DP = 260
+
+    /** 圆形屏兜底：够小的圆屏即使没有 watch feature 也按手表处理。 */
+    internal const val MAX_ROUND_WATCH_SMALLEST_WIDTH_DP = 320
 
     /** 与 manifest 中 `<activity-alias android:name=".feature.watch.WatchUploadLauncher">` 对应；没有同名 Kotlin 类。 */
     const val WATCH_UPLOAD_LAUNCHER_CLASS: String =
@@ -58,9 +65,36 @@ object WatchLauncherController {
         disableClasses = MAIN_LAUNCHER_SIMPLE_NAMES.map { "$MAIN_LAUNCHER_PACKAGE.$it" },
     )
 
-    /** 是否 Wear OS 手表：读取 `PackageManager.FEATURE_WATCH`（`android.hardware.type.watch`）。 */
-    fun isWatchDevice(context: Context): Boolean = isWatchDevice {
-        context.packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)
+    /**
+     * 是否手表设备。
+     *
+     * 首选 `PackageManager.FEATURE_WATCH`（`android.hardware.type.watch`）；此外 Wear OS 的
+     * `UI_MODE_TYPE_WATCH`、以及不声明 feature 的 192–260dp 级小屏 / 320dp 以下圆屏也按手表处理。
+     * 这样即使个别国产圆屏手表没有上报 FEATURE_WATCH，也不会落入手机端 Welcome/Onboarding
+     * （在小圆屏上无法操作），同时普通手机（通常 >= 320dp 且非圆屏）不会误判。
+     */
+    fun isWatchDevice(context: Context): Boolean = runCatching {
+        val configuration = context.resources.configuration
+        isWatchDevice(
+            hasWatchFeature = context.packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH),
+            uiModeType = configuration.uiMode and Configuration.UI_MODE_TYPE_MASK,
+            smallestScreenWidthDp = configuration.smallestScreenWidthDp,
+            isScreenRound = configuration.isScreenRound,
+        )
+    }.getOrDefault(false)
+
+    /** 纯 JVM 可测的手表判定。 */
+    internal fun isWatchDevice(
+        hasWatchFeature: Boolean,
+        uiModeType: Int,
+        smallestScreenWidthDp: Int,
+        isScreenRound: Boolean,
+    ): Boolean {
+        if (hasWatchFeature) return true
+        if (uiModeType == Configuration.UI_MODE_TYPE_WATCH) return true
+        val smallest = smallestScreenWidthDp
+        if (smallest in 1..MAX_WATCH_SMALLEST_WIDTH_DP) return true
+        return isScreenRound && smallest in 1..MAX_ROUND_WATCH_SMALLEST_WIDTH_DP
     }
 
     /**

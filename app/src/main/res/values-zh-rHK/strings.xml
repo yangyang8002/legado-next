@@ -1,6 +1,6 @@
 <resources>
     <!--App-->
-    <string name="app_name">閲讀</string>
+<string name="app_name">閱讀 Next</string>
     <string name="app_name_a">閲讀·A</string>
     <string name="receiving_shared_label">閲讀·搜尋</string>
     <string name="tip_perm_request_storage">閲讀需要訪問存儲卡權限，請前往「設定」—「應用程式權限」—開啟所需要的權限</string>
@@ -97,10 +97,10 @@
     <string name="offline_cache_s">緩存已選擇的章節到本地</string>
     <string name="change_origin">換源</string>
     <string name="about_description">
-        \u3000\u3000這是一款使用 Kotlin 全新開發的開源的閲讀應用程式，歡迎你的加入。
+        Legado Next：由 yangyang8002 維護的 Material 3 現代化閱讀分支，基於 gedoor/legado 與 HapeLee/legado-with-MD3 修改（GPL-3.0），感謝所有上游貢獻者。
     </string>
     <string name="app_share_description">
-        閲讀3.0下載地址：\nhttps://github.com/gedoor/legado/releases
+        Legado Next 3.27.0 下載地址：\nhttps://github.com/yangyang8002/legado-next/releases
     </string>
     <string name="version_name">Version %s</string>
     <string name="pt_background_verification">後臺校驗書源</string>
@@ -835,7 +835,7 @@
     <string name="toc_updateing">更新目錄中</string>
     <string name="media_button_on_exit_title">全程響應耳機按鍵</string>
     <string name="media_button_on_exit_summary">即使退出軟件也響應耳機按鍵</string>
-    <string name="contributors">開發人員</string>
+<string name="contributors">作者</string>
     <string name="contact">聯繫我們</string>
     <string name="license">開源許可</string>
     <string name="follow_official_account">關注公眾號</string>
@@ -898,7 +898,9 @@
     <string name="alipay_red_envelope_qr_code">支付寶紅包二維碼</string>
     <string name="alipay_payment_qr_code">支付寶收款二維碼</string>
     <string name="qq_collection_qr_code">QQ收款二維碼</string>
-    <string name="contributors_summary">gedoor,Invinciblelee,Xwite等,詳情請在github中查看</string>
+<string name="contributors_summary">維護者 yangyang8002 · GitHub / yangyang8002.xin</string>
+<string name="about_upstream_title">上游專案與鳴謝</string>
+<string name="about_upstream_summary">gedoor/legado · HapeLee/legado-with-MD3 · 社群貢獻者（GPL-3.0）</string>
     <string name="clear_cache_summary">清除已下載書籍和字體緩存</string>
     <string name="default_cover">默認封面</string>
     <string name="restore_ignore">恢復忽略列表</string>
@@ -2757,7 +2759,7 @@
     <string name="not_cached">未緩存</string>
     <string name="delete_book_cache_message">刪除《%1$s》的全部緩存，並從下載隊列移除？</string>
     <string name="delete_chapter_cache_message">刪除章節緩存：%1$s？</string>
-    <string name="about_open_project_homepage">開啟項目首頁</string>
+<string name="about_open_project_homepage">開啟作者主頁</string>
     <string name="about_open_github">開啟 GitHub</string>
     <string name="book_voice_casting">人物配音</string>
     <string name="book_voice_casting_summary">為旁白和人物指定聲音。使用者指定的聲音會保持鎖定，並優先於自動分配。</string>

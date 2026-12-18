@@ -1,5 +1,6 @@
 package io.legado.app.feature.watch
 
+import android.content.res.Configuration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -137,6 +138,68 @@ class WatchLauncherControllerTest {
             WatchLauncherController.isWatchDevice {
                 throw SecurityException("package manager unavailable")
             }
+        )
+    }
+
+    @Test
+    fun watchFeatureOrUiModeWatchIsDetected() {
+        assertTrue(
+            WatchLauncherController.isWatchDevice(
+                hasWatchFeature = true,
+                uiModeType = Configuration.UI_MODE_TYPE_NORMAL,
+                smallestScreenWidthDp = 411,
+                isScreenRound = false,
+            )
+        )
+        assertTrue(
+            WatchLauncherController.isWatchDevice(
+                hasWatchFeature = false,
+                uiModeType = Configuration.UI_MODE_TYPE_WATCH,
+                smallestScreenWidthDp = 411,
+                isScreenRound = false,
+            )
+        )
+    }
+
+    @Test
+    fun smallOrRoundWatchWithoutFeatureStillUsesWatchUploader() {
+        // 个别国产/旧圆屏手表不声明 FEATURE_WATCH：192dp 圆屏仍必须进入手表上传页。
+        assertTrue(
+            WatchLauncherController.isWatchDevice(
+                hasWatchFeature = false,
+                uiModeType = Configuration.UI_MODE_TYPE_NORMAL,
+                smallestScreenWidthDp = 192,
+                isScreenRound = true,
+            )
+        )
+        // 圆屏兜底允许到 320dp；再大且非圆屏则按手机处理。
+        assertTrue(
+            WatchLauncherController.isWatchDevice(
+                hasWatchFeature = false,
+                uiModeType = Configuration.UI_MODE_TYPE_NORMAL,
+                smallestScreenWidthDp = 300,
+                isScreenRound = true,
+            )
+        )
+    }
+
+    @Test
+    fun normalPhoneIsNotMistakenForWatch() {
+        assertFalse(
+            WatchLauncherController.isWatchDevice(
+                hasWatchFeature = false,
+                uiModeType = Configuration.UI_MODE_TYPE_NORMAL,
+                smallestScreenWidthDp = 360,
+                isScreenRound = false,
+            )
+        )
+        assertFalse(
+            WatchLauncherController.isWatchDevice(
+                hasWatchFeature = false,
+                uiModeType = Configuration.UI_MODE_TYPE_NORMAL,
+                smallestScreenWidthDp = 411,
+                isScreenRound = false,
+            )
         )
     }
 }

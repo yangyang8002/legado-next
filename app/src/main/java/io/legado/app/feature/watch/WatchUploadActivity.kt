@@ -8,6 +8,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.legado.app.domain.gateway.BackupSettingsGateway
 import io.legado.app.domain.usecase.WebDavBackupUseCase
@@ -51,14 +54,48 @@ class WatchUploadActivity : ComponentActivity() {
         )
         val previewShape = parsePreviewShape(intent.getStringExtra(EXTRA_PREVIEW_SHAPE))
         val previewSizeDp = readPreviewSizeDp()
+        val initialSavedShape = if (previewShape == null) {
+            WatchDisplayPreferences.readShape(applicationContext)
+        } else {
+            null
+        }
+        val initialShowShapeSetup =
+            previewShape == null && !WatchDisplayPreferences.isShapeSetupComplete(applicationContext)
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
+            var savedShapeName by rememberSaveable {
+                mutableStateOf(initialSavedShape?.name)
+            }
+            var showShapeSetup by rememberSaveable { mutableStateOf(initialShowShapeSetup) }
+            val savedShape = savedShapeName?.let { name ->
+                runCatching { WatchScreenShape.valueOf(name) }.getOrNull()
+            }
+            fun applyShape(shape: WatchScreenShape, completeSetup: Boolean = false) {
+                savedShapeName = shape.name
+                if (previewShape == null) {
+                    WatchDisplayPreferences.saveShape(applicationContext, shape)
+                    if (completeSetup) {
+                        WatchDisplayPreferences.markShapeSetupComplete(applicationContext)
+                    }
+                }
+            }
             WatchUploadScreen(
                 state = state,
                 onIntent = viewModel::onIntent,
                 effects = viewModel.effects,
                 previewShape = previewShape,
                 previewSizeDp = previewSizeDp,
+                savedShape = savedShape,
+                showShapeSetup = showShapeSetup,
+                onShapeChange = { shape -> applyShape(shape) },
+                onShapeSetupNext = { shape ->
+                    applyShape(shape, completeSetup = true)
+                    showShapeSetup = false
+                    // 首次设置：形状选择就是第 1 步；未配置 WebDAV 时直接进入第 2 步（配置页）。
+                    if (!state.configured && previewShape == null) {
+                        viewModel.onIntent(WatchUploadIntent.OpenConfig)
+                    }
+                },
             )
         }
     }

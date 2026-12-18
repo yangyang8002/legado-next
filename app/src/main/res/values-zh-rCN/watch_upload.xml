@@ -2,6 +2,12 @@
 <resources>
     <string name="watch_upload_launcher_label">手表备份</string>
 
+    <string name="watch_upload_shape_title">选择手表屏幕</string>
+    <string name="watch_upload_shape_round">圆屏</string>
+    <string name="watch_upload_shape_square">方屏</string>
+    <string name="watch_upload_shape_next">下一步</string>
+    <string name="watch_upload_shape_label">屏幕形状</string>
+
     <string name="watch_upload_status_connected">已连接 WebDAV</string>
     <string name="watch_upload_status_checking">正在检查连接…</string>
     <string name="watch_upload_status_failed">连接失败</string>

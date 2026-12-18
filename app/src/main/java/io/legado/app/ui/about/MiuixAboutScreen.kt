@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.legado.app.R
 import io.legado.app.constant.AppConst.appInfo
+import io.legado.app.constant.AppLinks
 import io.legado.app.ui.theme.LegadoTheme
 import io.legado.app.ui.util.BlurredBar
 import io.legado.app.ui.util.LocalAppState
@@ -396,9 +397,16 @@ private fun AboutContent(
                         ArrowPreference(
                             title = stringResource(R.string.contributors),
                             endActions = {
+                                ValueText(AppLinks.AUTHOR_NAME)
+                            },
+                            onClick = { onIntent(AboutIntent.OpenUrl(AppLinks.AUTHOR_GITHUB)) },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.about_upstream_title),
+                            endActions = {
                                 ValueText("GitHub")
                             },
-                            onClick = { onIntent(AboutIntent.OpenUrl("https://github.com/HapeLee/legado-with-MD3")) },
+                            onClick = { onIntent(AboutIntent.OpenUrl(AppLinks.UPSTREAM_GITHUB)) },
                         )
                     }
 

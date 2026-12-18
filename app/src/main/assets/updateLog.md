@@ -1,41 +1,29 @@
-# 更新日志
+# Legado Next 更新日志
 
-* 关注公众号 **[开源阅读]** 菜单•软件下载 提前享受新版本。
-* 关注合作公众号 **[小说拾遗]** 获取好看的小说。
+维护者：**yangyang8002**（[GitHub](https://github.com/yangyang8002) · [yangyang8002.xin](https://yangyang8002.xin)）
 
-## cronet版本: 128.0.6613.40
+Legado Next 是基于 [gedoor/legado](https://github.com/gedoor/legado) 与
+[HapeLee/legado-with-MD3](https://github.com/HapeLee/legado-with-MD3) 修改的 Material 3 现代化分支，
+遵循 GPL-3.0 开源协议，感谢所有上游贡献者。项目主页：
+<https://github.com/yangyang8002/legado-next>
 
-## **必读**
+## 3.27.0
 
-【温馨提醒】 *更新前一定要做好备份，以免数据丢失！*
+* 新增 Material 3 Expressive **备份中心**：连接状态、真实字节进度、取消/重试、云端版本列表、
+  恢复/删除、版本保留（不限 / 3 / 5 / 10，默认不限）。
+* 重构 WebDAV 上传：真实进度、有限重试与错误分类、PROPFIND 标准 XML、上传后校验，
+  修复跨源 302 重定向泄露 Basic 凭据。
+* 兼容旧版 `backup*.zip`（`config.xml`、明文 `servers.json` 等），旧版备份可在新备份中心直接恢复。
+* 新增 Wear OS **圆屏 / 方屏手表上传**：首次进入选择圆屏或方屏（「下一步」），表内配置 WebDAV、
+  查看连接与上次备份、显示真实上传进度、取消/重试；配置页可随时修改屏幕形状。
+* 适配 Android 10（API 29）与旧版 Chromium / 华为 WebView：注入脚本 ES5 安全化、
+  Promise / screen.orientation / window.close 降级、华为 `app_hws_webview` 清理与 UA 回退。
+* 应用显示名更新为 **Legado Next / 阅读 Next**；关于页作者、联系链接、项目主页与更新源改为
+  yangyang8002 维护的仓库；关于页保留上游项目与贡献者鸣谢。
 
-* 阅读只是一个转码工具，不提供内容，第一次安装app，需要自己手动导入书源，可以从公众号 **[开源阅读]**
-  、QQ群、酷安评论里获取由书友制作分享的书源。
-* 正文出现缺字漏字、内容缺失、排版错乱等情况，有可能是净化规则或简繁转换出现问题。
-* 漫画源看书显示乱码，**阅读与其他软件的源并不通用**，请导入阅读的支持的漫画源！
+## 上游历史
 
-**2025/03/26**
-* 目前阅读被恶意注册软著，并建立了多个公众号
-* 官方公众号仅有：开源阅读、开源阅读软件，其他公众号与本软件无关
+上游 Legado 与 legado-with-MD3 的历史更新日志请分别查看：
 
-**2024/10/03**
-* web书架支持加载网络字体、试读非书架书籍后弹窗、自定义后端IP
-* rss收藏添加分组管理
-* 朗读功能添加流式播放音频、来电自动暂停播放功能
-* 其它bug修复
-
-**2024/02/27**
-* 添加备用URL导出
-* 更新书源制作的帮助文档链接
-
-**2024/02/20**
-* 更新cronet: 121.0.6167.180
-* 更新 kotlin->1.9.22 ksp->1.0.17
-* 界面绘制优化
-* Bug修复和其他优化
-
-----
-
-* [2023年日志](https://github.com/gedoor/legado/blob/record2023/app/src/main/assets/updateLog.md)
-* [2022年日志](https://github.com/gedoor/legado/blob/record2022/app/src/main/assets/updateLog.md)
-* [2021年日志](https://github.com/gedoor/legado/blob/record2021/app/src/main/assets/updateLog.md)
+* <https://github.com/gedoor/legado>
+* <https://github.com/HapeLee/legado-with-MD3>
