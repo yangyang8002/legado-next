@@ -147,7 +147,8 @@ Wear 模拟器经 `10.0.2.2:8123` 访问；在 **192dp 圆屏** 的 `WatchUpload
   `watch-square-home.png`、`watch-square-config.png`；已裁剪手表预览为 192×192 并保存至
   `docs/next/screenshots/`。
 - 真实模拟器截图：`wear-round-launcher.png`、`wear-square-launcher.png`、
-  `wear-round-connected.png`、`wear-round-uploaded.png`、`a10-backup-center.png`。
+  `wear-round-connected.png`、`wear-round-uploaded.png`、`a10-backup-center.png`、
+  `a10-release-backup-center.png`；并合成一张总览 `overview.png`（仅排版既有真实截图，不修改内容）。
 - 人工检查关注：浅色/深色动态色可读性、旧版兼容徽标与文件名、上传阶段/字节进度、圆屏边缘未裁切、
   方屏整宽按钮、小屏可滚动。未做 TalkBack 真机朗读、不同字体缩放/系统语言的完整人工回归。
 
