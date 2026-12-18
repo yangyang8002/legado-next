@@ -1,6 +1,6 @@
 <resources>
     <!--App-->
-    <string name="app_name">阅读</string>
+<string name="app_name">阅读 Next</string>
     <string name="app_name_a">阅读·A</string>
     <string name="receiving_shared_label">阅读 · 搜索</string>
     <string name="tip_perm_request_storage">阅读需要访问存储卡权限，请前往“设置”—“应用权限”，打开所需权限</string>
@@ -148,9 +148,9 @@
     <string name="offline_cache_t">离线缓存</string>
     <string name="offline_cache_s">缓存选择的章节到本地</string>
     <string name="change_origin">换源</string>
-    <string name="about_description">全新设计的阅读 3.0</string>
+<string name="about_description">Legado Next：由 yangyang8002 维护的 Material 3 现代化阅读分支，基于 gedoor/legado 与 HapeLee/legado-with-MD3 修改（GPL-3.0），感谢所有上游贡献者。</string>
     <string name="app_share_description">
-        阅读 3.0 下载地址：\nhttps://github.com/gedoor/legado/releases
+Legado Next 3.27.0 下载地址：\nhttps://github.com/yangyang8002/legado-next/releases
     </string>
     <string name="version_name">版本 %s</string>
     <string name="pt_background_verification">后台校验书源</string>
@@ -1001,7 +1001,7 @@
     <string name="toc_updateing">更新目录中</string>
     <string name="media_button_on_exit_title">全程响应耳机按键</string>
     <string name="media_button_on_exit_summary">即使退出软件也响应耳机按键</string>
-    <string name="contributors">开发人员</string>
+<string name="contributors">作者</string>
     <string name="contact">联系我们</string>
     <string name="license">开源许可</string>
     <string name="other">其它</string>
@@ -1064,7 +1064,9 @@
     <string name="alipay_red_envelope_qr_code">支付宝红包二维码</string>
     <string name="alipay_payment_qr_code">支付宝收款二维码</string>
     <string name="qq_collection_qr_code">QQ 收款二维码</string>
-    <string name="contributors_summary">gedoor、Invinciblelee 和 Xwite 等，详情请在 GitHub 中查看</string>
+<string name="contributors_summary">维护者 yangyang8002 · GitHub / yangyang8002.xin</string>
+<string name="about_upstream_title">上游项目与鸣谢</string>
+<string name="about_upstream_summary">gedoor/legado · HapeLee/legado-with-MD3 · 社区贡献者（GPL-3.0）</string>
     <string name="clear_cache_summary">清除已下载书籍和字体缓存</string>
     <string name="default_cover">默认封面</string>
     <string name="restore_ignore">恢复忽略列表</string>
@@ -2995,7 +2997,7 @@
     <string name="not_cached">未缓存</string>
     <string name="delete_book_cache_message">删除《%1$s》的全部缓存，并从下载队列移除？</string>
     <string name="delete_chapter_cache_message">删除章节缓存：%1$s？</string>
-    <string name="about_open_project_homepage">打开项目主页</string>
+<string name="about_open_project_homepage">打开作者主页</string>
     <string name="about_open_github">打开 GitHub</string>
     <string name="book_characters">人物</string>
     <string name="book_info_knowledge">知识</string>

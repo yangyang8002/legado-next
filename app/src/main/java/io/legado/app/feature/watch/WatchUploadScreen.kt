@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -79,8 +80,12 @@ import kotlinx.coroutines.flow.emptyFlow
  * - 无手机端 top bar / sheet：所有反馈都是当前页内的紧凑面板；返回键在配置/上传中分别表示
  *   关闭配置 / 取消上传，其余情况交给系统退出。
  *
- * @param previewShape 调试用：在手机模拟器上强制圆/方形态；为 null 时跟随配置。
+ * @param previewShape 调试用：在手机模拟器上强制圆/方形态；为 null 时跟随用户选择或配置。
  * @param previewSizeDp 调试用：把内容放进 192/240dp 的模拟手表画框里预览；为 null 时铺满窗口。
+ * @param savedShape 用户在手表中明确选择的屏幕形态；为 null 且无 previewShape 时退回自动识别。
+ * @param showShapeSetup 首次进入时显示圆屏 / 方屏选择页（带「下一步」）。
+ * @param onShapeChange 用户在配置页切换屏幕形态时回调。
+ * @param onShapeSetupNext 首次选择页点击「下一步」时回调，参数为最终选择的形态。
  */
 @Composable
 fun WatchUploadScreen(
@@ -89,10 +94,22 @@ fun WatchUploadScreen(
     effects: Flow<WatchUploadEffect> = emptyFlow(),
     previewShape: WatchScreenShape? = null,
     previewSizeDp: Float? = null,
+    savedShape: WatchScreenShape? = null,
+    showShapeSetup: Boolean = false,
+    onShapeChange: ((WatchScreenShape) -> Unit)? = null,
+    onShapeSetupNext: ((WatchScreenShape) -> Unit)? = null,
 ) {
     val configuration = LocalConfiguration.current
     val autoShape = if (configuration.isScreenRound) WatchScreenShape.Round else WatchScreenShape.Square
-    val shape = previewShape ?: autoShape
+    // 首次选择页的本地草稿：点击圆屏/方屏立即重排，点「下一步」才由宿主持久化。
+    var setupDraft by remember(showShapeSetup) {
+        mutableStateOf(previewShape ?: savedShape ?: autoShape)
+    }
+    val shape = if (showShapeSetup) {
+        setupDraft
+    } else {
+        previewShape ?: savedShape ?: autoShape
+    }
     val actualWidth = configuration.screenWidthDp.toFloat().coerceAtLeast(1f)
     val actualHeight = configuration.screenHeightDp.toFloat().coerceAtLeast(1f)
     val policy = remember(shape, actualWidth, actualHeight, previewSizeDp) {
@@ -137,6 +154,12 @@ fun WatchUploadScreen(
                             state = state,
                             onIntent = onIntent,
                             policy = policy,
+                            shape = shape,
+                            showShapeSetup = showShapeSetup,
+                            onShapeChange = { newShape ->
+                                if (showShapeSetup) setupDraft = newShape else onShapeChange?.invoke(newShape)
+                            },
+                            onShapeSetupNext = { onShapeSetupNext?.invoke(shape) },
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -145,6 +168,12 @@ fun WatchUploadScreen(
                         state = state,
                         onIntent = onIntent,
                         policy = policy,
+                        shape = shape,
+                        showShapeSetup = showShapeSetup,
+                        onShapeChange = { newShape ->
+                            if (showShapeSetup) setupDraft = newShape else onShapeChange?.invoke(newShape)
+                        },
+                        onShapeSetupNext = { onShapeSetupNext?.invoke(shape) },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -158,6 +187,10 @@ private fun WatchUploadContent(
     state: WatchUploadUiState,
     onIntent: (WatchUploadIntent) -> Unit,
     policy: WatchLayoutPolicy,
+    shape: WatchScreenShape,
+    showShapeSetup: Boolean,
+    onShapeChange: (WatchScreenShape) -> Unit,
+    onShapeSetupNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // 配置页返回 = 放弃编辑；上传中返回 = 取消上传并留在首页提示。其余交给系统返回/退出。
@@ -169,16 +202,38 @@ private fun WatchUploadContent(
         }
     }
 
+    // 首次选择页不依赖自动识别的形状：始终使用圆屏安全区布局，保证即使设备误报为方屏，
+    // 「圆屏 / 方屏」与「下一步」也完整落在可见、可点击的中央区域内。
+    val contentPolicy = if (showShapeSetup) {
+        remember(policy.screenWidthDp, policy.screenHeightDp) {
+            computeWatchLayoutPolicy(policy.screenWidthDp, policy.screenHeightDp, isRound = true)
+        }
+    } else {
+        policy
+    }
+
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         when {
-            state.editingConfig -> ConfigPanel(state, onIntent, policy)
+            showShapeSetup -> ShapeSetupPanel(
+                shape = shape,
+                onShapeChange = onShapeChange,
+                onNext = onShapeSetupNext,
+                policy = contentPolicy,
+            )
+            state.editingConfig -> ConfigPanel(
+                state = state,
+                onIntent = onIntent,
+                policy = contentPolicy,
+                shape = shape,
+                onShapeChange = onShapeChange,
+            )
             state.upload is WatchUploadStatus.Uploading ->
-                UploadProgressPanel(state.upload, onIntent, policy)
+                UploadProgressPanel(state.upload, onIntent, contentPolicy)
             state.upload is WatchUploadStatus.Success ->
-                UploadSuccessPanel(state.upload, state.lastBackupAt, onIntent, policy)
+                UploadSuccessPanel(state.upload, state.lastBackupAt, onIntent, contentPolicy)
             state.upload is WatchUploadStatus.Failed ->
-                UploadFailedPanel(state.upload, onIntent, policy)
-            else -> HomePanel(state, onIntent, policy)
+                UploadFailedPanel(state.upload, onIntent, contentPolicy)
+            else -> HomePanel(state, onIntent, contentPolicy)
         }
     }
 }
@@ -235,6 +290,91 @@ private fun WatchPanel(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(policy.itemSpacingDp.dp),
             content = content,
+        )
+    }
+}
+
+/**
+ * 首次进入的「圆屏 / 方屏」选择页：只保留一个标题、两个形态选项和一个「下一步」，
+ * 保证 192dp 圆屏首屏无需滚动即可点击。选择会立即按对应策略重排预览，点下一步后持久化。
+ */
+@Composable
+private fun ShapeSetupPanel(
+    shape: WatchScreenShape,
+    onShapeChange: (WatchScreenShape) -> Unit,
+    onNext: () -> Unit,
+    policy: WatchLayoutPolicy,
+) {
+    WatchPanel(policy) {
+        Text(
+            text = stringResource(R.string.watch_upload_shape_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            WatchShapeOption(
+                text = stringResource(R.string.watch_upload_shape_round),
+                selected = shape == WatchScreenShape.Round,
+                onClick = { onShapeChange(WatchScreenShape.Round) },
+                policy = policy,
+                modifier = Modifier.weight(1f),
+            )
+            WatchShapeOption(
+                text = stringResource(R.string.watch_upload_shape_square),
+                selected = shape == WatchScreenShape.Square,
+                onClick = { onShapeChange(WatchScreenShape.Square) },
+                policy = policy,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        WatchPrimaryButton(
+            text = stringResource(R.string.watch_upload_shape_next),
+            onClick = onNext,
+            policy = policy,
+        )
+    }
+}
+
+@Composable
+private fun WatchShapeOption(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    policy: WatchLayoutPolicy,
+    modifier: Modifier = Modifier,
+) {
+    val content: @Composable () -> Unit = {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+    val shapeModifier = modifier
+        .height(policy.secondaryButtonHeightDp.dp)
+        .semantics { this.selected = selected }
+    if (selected) {
+        Button(
+            onClick = onClick,
+            modifier = shapeModifier,
+            shape = RoundedCornerShape(50),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+            content = { content() },
+        )
+    } else {
+        FilledTonalButton(
+            onClick = onClick,
+            modifier = shapeModifier,
+            shape = RoundedCornerShape(50),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+            content = { content() },
         )
     }
 }
@@ -698,6 +838,8 @@ private fun ConfigPanel(
     state: WatchUploadUiState,
     onIntent: (WatchUploadIntent) -> Unit,
     policy: WatchLayoutPolicy,
+    shape: WatchScreenShape,
+    onShapeChange: (WatchScreenShape) -> Unit,
 ) {
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
@@ -721,6 +863,34 @@ private fun ConfigPanel(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+        }
+        // 用户可随时在这里修改屏幕形态；首次选择页已经选对时保持原值即可。
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = stringResource(R.string.watch_upload_shape_label),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, bottom = 3.dp),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                WatchShapeOption(
+                    text = stringResource(R.string.watch_upload_shape_round),
+                    selected = shape == WatchScreenShape.Round,
+                    onClick = { onShapeChange(WatchScreenShape.Round) },
+                    policy = policy,
+                    modifier = Modifier.weight(1f),
+                )
+                WatchShapeOption(
+                    text = stringResource(R.string.watch_upload_shape_square),
+                    selected = shape == WatchScreenShape.Square,
+                    onClick = { onShapeChange(WatchScreenShape.Square) },
+                    policy = policy,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
         WatchConfigField(
             label = stringResource(R.string.watch_upload_config_url_label),

@@ -2,6 +2,13 @@
 
 ![Legado Next 3.27.0 效果总览：手机备份中心、Android 10 Release 实测、圆屏与方屏手表](screenshots/overview.png)
 
+> 作者 / 维护者：**yangyang8002** ｜ [GitHub](https://github.com/yangyang8002) ｜
+> [yangyang8002.xin](https://yangyang8002.xin) ｜
+> 项目主页：[yangyang8002/legado-next](https://github.com/yangyang8002/legado-next)
+>
+> 基于 gedoor/legado 与 HapeLee/legado-with-MD3 修改，遵循 GPL-3.0；应用内「关于」页已改为
+> 展示本分支作者与自己的链接，同时保留「上游项目与鸣谢」入口。
+
 > 基于 **Legado with MD3** 备份源码的增量版本：在原有 Material 3 Expressive 阅读体验之上，
 > 重做 WebDAV 备份链路、加入备份中心，并为圆屏 / 方屏手表提供独立上传入口；同时加固
 > Android 10（API 29）与华为 / 旧版 Chromium WebView 兼容。
@@ -69,9 +76,20 @@
 | --- | --- | --- | --- |
 | ![圆屏实际入口](screenshots/wear-round-launcher.png) | ![圆屏已连接](screenshots/wear-round-connected.png) | ![圆屏上传成功](screenshots/wear-round-uploaded.png) | ![方屏实际入口](screenshots/wear-square-launcher.png) |
 
+- 首次进入的圆屏 / 方屏选择与「下一步」实际模拟器截图（Wear OS 5.1）：
+
+| 圆屏 · 首次选择 | 圆屏 · 点「下一步」进入 WebDAV 配置 | 方屏 · 首次选择 |
+| --- | --- | --- |
+| ![圆屏首次选择](screenshots/wear-round-shape-setup.png) | ![圆屏下一步后配置](screenshots/wear-round-shape-next.png) | ![方屏首次选择](screenshots/wear-square-shape-setup.png) |
+
 - 圆屏：按 `Configuration.isScreenRound` 识别，内容列限制在直径约 82% 的安全圆内并居中，可纵向滚动；
   192dp 级短屏自动隐藏可选「云端版本数」行，主按钮 48–56dp，圆角不被裁切。
 - 方屏：8/12dp 紧凑边距、整宽控件、纵向滚动；显示云端版本数。
+- **首次进入先选屏幕形状**：192dp 圆屏首屏只显示「选择手表屏幕」+「圆屏 / 方屏」+「下一步」，
+  无需滚动即可点击；「下一步」后进入 WebDAV 配置（未配置时）或首页，选择会被记住。配置页顶部也
+  可以随时修改屏幕形状；首次选择页始终使用圆屏安全区，即使个别设备把圆屏误报为方屏也能正常点按。
+- 手表判定在 `FEATURE_WATCH` / `UI_MODE_TYPE_WATCH` 之外增加小屏与圆屏兜底，避免未声明 watch
+  feature 的国产圆屏手表落入手机端 Welcome/Onboarding（其「下一步」在小圆屏上本来就无法操作）。
 - 体验：首屏显示连接状态与上次备份时间；主操作为「立即上传」；上传中显示阶段、环形进度、真实字节、
   重试次数与取消；成功/失败有明确结果与「完成 / 重试 / 返回」。
 - 未配置 WebDAV 时可以在手表内编辑 URL、账号、密码、设备名并保存测试（192dp 小屏可滚动）；也保留
@@ -103,6 +121,17 @@
   构造 `backup2024-05-01.zip`，实际调用 `Restore.restoreLocked` 并断言 WebDAV 配置与旧服务器回到设置 /
   数据库。详见下方验证记录。
 - 新设置 `webDavVersionLimit` 默认 0；旧版阅读备份不包含该键时按 0 处理。
+
+### 6. 作者、关于页与项目归属
+
+- 作者 / 维护者：**yangyang8002**；GitHub：<https://github.com/yangyang8002>；博客：<https://yangyang8002.xin>；
+  项目主页：<https://github.com/yangyang8002/legado-next>。
+- 应用显示名更新为 **Legado Next**（中文「阅读 Next」，debug 为「Legado Next·D」）。
+- 「关于」页作者、站点、GitHub 按钮、贡献者说明、更新源均改为本分支作者/仓库；同时新增
+  「上游项目与鸣谢」入口，保留 gedoor/legado、HapeLee/legado-with-MD3 与社区贡献者署名（GPL-3.0）。
+- 源码按 GPL-3.0 上传 GitHub；保留 `LICENSE.md` 与上游署名。实际关于页截图（Android 10，core release）：
+
+  ![Legado Next 关于页](screenshots/about-branded.png)
 
 ## 从源码构建
 
@@ -158,7 +187,7 @@ Release（R8 + 资源压缩 + 本地签名）构建示例：
 见 [VERIFICATION.md](VERIFICATION.md)。核心结果包括：
 
 - `:app:compileAppCoreDebugKotlin` 成功；
-- 139 个定向单测（WebDAV、备份中心、手表、WebView/API 29、截图）**0 失败**；
+- 149 个定向单测（WebDAV、备份中心、手表、WebView/API 29、关于页品牌、截图）**0 失败**；
 - API 29 模拟器上旧的 `backup2024-05-01.zip` 通过真实 `Restore` 入口恢复；
 - 圆屏和方屏 Wear OS 模拟器桌面 / 布局实测；
 - `appCoreRelease` 与 `appComicRelease` 均 **BUILD SUCCESSFUL**，`lintVitalRelease` 两包均无 error/warning，
@@ -183,5 +212,5 @@ Release（R8 + 资源压缩 + 本地签名）构建示例：
 - core release APK 已在 Android 10 模拟器做过启动与备份中心页面冒烟；release 包上的实际 WebDAV 上传/
   恢复、手表入口，以及 comic release 的运行时启动未另行回归（这些路径的验证使用 debug universal APK）。
   发版前建议再安装 core/comic release 复测编辑配置、上传/恢复及手表入口。
-- 未跑仓库全量 lint（`lintAppCoreDebug`/`lintAppComicDebug`）或全部既有单测；本轮为定向 139 个新测 +
+- 未跑仓库全量 lint（`lintAppCoreDebug`/`lintAppComicDebug`）或全部既有单测；本轮为 21 个测试类 149 个定向测试 +
   `lintVitalRelease`。Comic 变体未单独跑新功能单测（新增代码在共享 main 源集，core 已覆盖）。

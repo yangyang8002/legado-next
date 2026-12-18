@@ -34,3 +34,6 @@ replay_pid*.log
 
 # 本轮交付的签名 APK 与校验清单（大文件，不提交 Git；保留在工作区 dist/）
 /dist/
+
+# 会话内截图展示工具生成的临时展示副本
+/.dsh-vision-router/

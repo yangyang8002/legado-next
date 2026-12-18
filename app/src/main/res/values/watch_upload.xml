@@ -15,6 +15,13 @@
     <!-- Launcher -->
     <string name="watch_upload_launcher_label">Watch Backup</string>
 
+    <!-- First-run screen shape selection -->
+    <string name="watch_upload_shape_title">Choose watch screen</string>
+    <string name="watch_upload_shape_round">Round</string>
+    <string name="watch_upload_shape_square">Square</string>
+    <string name="watch_upload_shape_next">Next</string>
+    <string name="watch_upload_shape_label">Screen shape</string>
+
     <!-- Home / connection -->
     <string name="watch_upload_status_connected">Connected to WebDAV</string>
     <string name="watch_upload_status_checking">Checking connection…</string>

@@ -1,9 +1,12 @@
-# Legado with MD3
+# Legado Next
 
-<p align="left">
-  <a href="https://github.com/HapeLee/legado-with-MD3">简体中文</a> ｜ 
-  <a href="https://github.com/HapeLee/legado-with-MD3/blob/main/English.md">English</a>
-</p>
+> 作者 / 维护者：**yangyang8002** ｜ [GitHub](https://github.com/yangyang8002) ｜
+> [博客 yangyang8002.xin](https://yangyang8002.xin) ｜
+> 项目主页：[yangyang8002/legado-next](https://github.com/yangyang8002/legado-next)
+>
+> Legado Next 基于 [gedoor/legado](https://github.com/gedoor/legado) 与
+> [HapeLee/legado-with-MD3](https://github.com/HapeLee/legado-with-MD3) 修改，遵循 GPL-3.0；
+> 原始版权与上游贡献者鸣谢见 [LICENSE.md](LICENSE.md) 与本页下方「Legado Next 3.27.0」说明。
 
 ## 📖 介绍
 
@@ -15,7 +18,7 @@ Design 3 风格重构版本。
 
 ## 🚀 Legado Next 3.27.0（本仓库新增版本）
 
-`gedoor/legado` 原仓库目前只保留公告、已无可构建源码；本版本从 GitHub 上持续维护的 MD3 备份
+本项目由 **yangyang8002** 维护。`gedoor/legado` 原仓库目前只保留公告、已无可构建源码；本版本从 GitHub 上持续维护的 MD3 备份
 [HapeLee/legado-with-MD3](https://github.com/HapeLee/legado-with-MD3) 拉取（基线
 `c42f954830ab2c36ca411dc75d88ccf590ab8ce1`），并以
 [LegadoTeam/legado](https://github.com/LegadoTeam/legado) 对照旧备份格式，继续制作 **Legado Next 3.27.0**：
