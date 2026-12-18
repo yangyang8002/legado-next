@@ -1,5 +1,7 @@
 # Legado Next 3.27.0
 
+![Legado Next 3.27.0 效果总览：手机备份中心、Android 10 Release 实测、圆屏与方屏手表](screenshots/overview.png)
+
 > 基于 **Legado with MD3** 备份源码的增量版本：在原有 Material 3 Expressive 阅读体验之上，
 > 重做 WebDAV 备份链路、加入备份中心，并为圆屏 / 方屏手表提供独立上传入口；同时加固
 > Android 10（API 29）与华为 / 旧版 Chromium WebView 兼容。
