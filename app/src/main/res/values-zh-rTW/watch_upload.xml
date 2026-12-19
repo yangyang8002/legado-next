@@ -21,8 +21,9 @@
     <string name="watch_upload_connection_failed_unknown">無法連線 WebDAV 伺服器。</string>
     <string name="watch_upload_cancelled">已取消上傳</string>
 
-    <string name="watch_upload_unconfigured_title">設定 WebDAV</string>
-    <string name="watch_upload_unconfigured_body">填寫 WebDAV 伺服器與帳號，即可在手錶上備份。</string>
+    <string name="watch_upload_unconfigured_title">WebDAV 未設定</string>
+    <string name="watch_upload_unconfigured_body">可以先略過。</string>
+    <string name="watch_upload_later">稍後</string>
     <string name="watch_upload_unconfigured_phone_hint">手機端：設定 → 備份與復原 → 備份中心</string>
     <string name="watch_upload_unconfigured_action">設定 WebDAV</string>
 

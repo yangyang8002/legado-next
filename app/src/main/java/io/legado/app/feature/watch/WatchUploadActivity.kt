@@ -91,11 +91,10 @@ class WatchUploadActivity : ComponentActivity() {
                 onShapeSetupNext = { shape ->
                     applyShape(shape, completeSetup = true)
                     showShapeSetup = false
-                    // 首次设置：形状选择就是第 1 步；未配置 WebDAV 时直接进入第 2 步（配置页）。
-                    if (!state.configured && previewShape == null) {
-                        viewModel.onIntent(WatchUploadIntent.OpenConfig)
-                    }
+                    // 形状选择完成后直接进入手表首页；未配置 WebDAV 时不再强制跳到配置表单，
+                    // 首页会提示未配置，用户可点「立即上传」时再配置，也可点「稍后」退出。
                 },
+                onExit = { finish() },
             )
         }
     }

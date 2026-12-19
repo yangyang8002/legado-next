@@ -7,6 +7,12 @@ Legado Next 是基于 [gedoor/legado](https://github.com/gedoor/legado) 与
 遵循 GPL-3.0 开源协议，感谢所有上游贡献者。项目主页：
 <https://github.com/yangyang8002/legado-next>
 
+## 3.27.2
+
+* 真正修复「跳过 WebDAV」：首次选完圆屏/方屏后直接进入手表首页，不再自动弹出 WebDAV 配置表单；
+  未配置首页显示「WebDAV 未配置 / 可以先跳过」，「立即上传」时才打开配置，「稍后」直接退出到表盘；
+  配置页的「跳过 WebDAV」也回到这个不要求填写配置的首页。
+
 ## 3.27.1
 
 * 手表 WebDAV 配置页新增 **跳过 WebDAV** 按钮：首次引导选完圆屏/方屏后可以直接跳过，

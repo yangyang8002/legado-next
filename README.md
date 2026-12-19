@@ -6,7 +6,7 @@
 >
 > Legado Next 基于 [gedoor/legado](https://github.com/gedoor/legado) 与
 > [HapeLee/legado-with-MD3](https://github.com/HapeLee/legado-with-MD3) 修改，遵循 GPL-3.0；
-> 原始版权与上游贡献者鸣谢见 [LICENSE.md](LICENSE.md) 与本页下方「Legado Next 3.27.1」说明。
+> 原始版权与上游贡献者鸣谢见 [LICENSE.md](LICENSE.md) 与本页下方「Legado Next 3.27.2」说明。
 
 ## 📖 介绍
 
@@ -16,19 +16,20 @@ Design 3 风格重构版本。
 本项目在对 UI 进行重绘的基础上，加入了多项分支独有功能，并正在逐步从传统 View 迁移至 Jetpack Compose
 框架，目标是提供更加现代、流畅且一致的阅读体验。
 
-## 🚀 Legado Next 3.27.1（本仓库新增版本）
+## 🚀 Legado Next 3.27.2（本仓库新增版本）
 
 本项目由 **yangyang8002** 维护。`gedoor/legado` 原仓库目前只保留公告、已无可构建源码；本版本从 GitHub 上持续维护的 MD3 备份
 [HapeLee/legado-with-MD3](https://github.com/HapeLee/legado-with-MD3) 拉取（基线
 `c42f954830ab2c36ca411dc75d88ccf590ab8ce1`），并以
-[LegadoTeam/legado](https://github.com/LegadoTeam/legado) 对照旧备份格式，继续制作 **Legado Next 3.27.1**：
+[LegadoTeam/legado](https://github.com/LegadoTeam/legado) 对照旧备份格式，继续制作 **Legado Next 3.27.2**：
 
 - **备份中心（Material 3 Expressive）**：连接状态、真实字节进度的 WebDAV 上传/取消/重试、云端版本列表、
   恢复/删除/版本保留（不限/3/5/10），旧版 `backup*.zip` 标注「旧版兼容」并可恢复。
 - **WebDAV 加固**：PUT 真实进度与有限重试、PROPFIND `application/xml`、上传后校验、跨源重定向不泄露
   Basic 凭据、错误分类、断网不再误报成功。
 - **手表端上传**：同一 APK 支持圆屏 / 方屏 Wear OS；独立手表上传页、真实进度、取消/重试、表内配置；
-  首次进入可选择圆屏/方屏并跳过 WebDAV 配置；配置页也可随时改形状；运行时切换 launcher，手机不出现第二个图标。
+  首次选完圆屏/方屏直接进入手表首页，WebDAV 可稍后配置（未配置首页点「稍后」即可退出，不再强制填写表单）；
+  配置页也可随时改形状；运行时切换 launcher，手机不出现第二个图标。
 - **Android 10 / 鸿蒙 4 与华为 WebView**：在 Android 10（API 29，Chromium 74 WebView）实测；WebView
   注入脚本全部 ES5 安全化，补齐 `Promise`/`screen.orientation`/`window.close`/主题事件降级、华为
   `app_hws_webview` 清理与 UA 安全回退。

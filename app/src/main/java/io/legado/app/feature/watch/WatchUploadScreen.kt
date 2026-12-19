@@ -98,6 +98,7 @@ fun WatchUploadScreen(
     showShapeSetup: Boolean = false,
     onShapeChange: ((WatchScreenShape) -> Unit)? = null,
     onShapeSetupNext: ((WatchScreenShape) -> Unit)? = null,
+    onExit: () -> Unit = {},
 ) {
     val configuration = LocalConfiguration.current
     val autoShape = if (configuration.isScreenRound) WatchScreenShape.Round else WatchScreenShape.Square
@@ -160,6 +161,7 @@ fun WatchUploadScreen(
                                 if (showShapeSetup) setupDraft = newShape else onShapeChange?.invoke(newShape)
                             },
                             onShapeSetupNext = { onShapeSetupNext?.invoke(shape) },
+                            onExit = onExit,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -174,6 +176,7 @@ fun WatchUploadScreen(
                             if (showShapeSetup) setupDraft = newShape else onShapeChange?.invoke(newShape)
                         },
                         onShapeSetupNext = { onShapeSetupNext?.invoke(shape) },
+                        onExit = onExit,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -191,6 +194,7 @@ private fun WatchUploadContent(
     showShapeSetup: Boolean,
     onShapeChange: (WatchScreenShape) -> Unit,
     onShapeSetupNext: () -> Unit,
+    onExit: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // 配置页返回 = 放弃编辑；上传中返回 = 取消上传并留在首页提示。其余交给系统返回/退出。
@@ -233,7 +237,7 @@ private fun WatchUploadContent(
                 UploadSuccessPanel(state.upload, state.lastBackupAt, onIntent, contentPolicy)
             state.upload is WatchUploadStatus.Failed ->
                 UploadFailedPanel(state.upload, onIntent, contentPolicy)
-            else -> HomePanel(state, onIntent, contentPolicy)
+            else -> HomePanel(state, onIntent, contentPolicy, onExit)
         }
     }
 }
@@ -384,9 +388,10 @@ private fun HomePanel(
     state: WatchUploadUiState,
     onIntent: (WatchUploadIntent) -> Unit,
     policy: WatchLayoutPolicy,
+    onExit: () -> Unit,
 ) {
     when {
-        !state.configured -> UnconfiguredPanel(policy, onIntent)
+        !state.configured -> UnconfiguredPanel(policy, onIntent, onExit)
         state.connection is WebDavConnectionState.Failed ->
             ConnectionFailedPanel(state.connection, policy, onIntent)
         state.connection is WebDavConnectionState.Ready -> ReadyPanel(state, policy, onIntent)
@@ -398,14 +403,12 @@ private fun HomePanel(
 private fun UnconfiguredPanel(
     policy: WatchLayoutPolicy,
     onIntent: (WatchUploadIntent) -> Unit,
+    onExit: () -> Unit,
 ) {
     WatchPanel(policy) {
-        Text(
+        ConnectionStatusRow(
             text = stringResource(R.string.watch_upload_unconfigured_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
+            color = WatchUploadColors.Warning,
         )
         Text(
             text = stringResource(R.string.watch_upload_unconfigured_body),
@@ -415,15 +418,14 @@ private fun UnconfiguredPanel(
             modifier = Modifier.fillMaxWidth(),
         )
         WatchPrimaryButton(
-            text = stringResource(R.string.watch_upload_unconfigured_action),
-            onClick = { onIntent(WatchUploadIntent.OpenConfig) },
+            text = stringResource(R.string.watch_upload_backup_now),
+            onClick = { onIntent(WatchUploadIntent.BackupNow) },
             policy = policy,
         )
-        Text(
-            text = stringResource(R.string.watch_upload_unconfigured_phone_hint),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
+        WatchSecondaryButton(
+            text = stringResource(R.string.watch_upload_later),
+            onClick = onExit,
+            policy = policy,
             modifier = Modifier.fillMaxWidth(),
         )
     }

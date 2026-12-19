@@ -1,6 +1,6 @@
-# Legado Next 3.27.1
+# Legado Next 3.27.2
 
-![Legado Next 3.27.1 效果总览：手机备份中心、Android 10 Release 实测、圆屏与方屏手表](screenshots/overview.png)
+![Legado Next 3.27.2 效果总览：手机备份中心、Android 10 Release 实测、圆屏与方屏手表](screenshots/overview.png)
 
 > 作者 / 维护者：**yangyang8002** ｜ [GitHub](https://github.com/yangyang8002) ｜
 > [yangyang8002.xin](https://yangyang8002.xin) ｜
@@ -21,7 +21,7 @@
   `c42f954830ab2c36ca411dc75d88ccf590ab8ce1`（2026-12-11）。
 - 另拉取 [LegadoTeam/legado](https://github.com/LegadoTeam/legado)（提交
   `330e606c4d57e08adc056ff8ab7a4132c784da9a`）作为备份格式与恢复行为的对照。
-- 版本号更新为 **3.27.1**；包名与应用身份（`applicationId = io.legato.kazusa`、namespace
+- 版本号更新为 **3.27.2**；包名与应用身份（`applicationId = io.legato.kazusa`、namespace
   `io.legado.app`）保持不变。本交付包使用新生成的本地构建签名，**不能直接覆盖官方/上游签名版本**；
   要保留原有应用数据，请先备份旧应用数据并用同一签名密钥重签，或继续使用旧版签名流程构建。
 
@@ -83,14 +83,15 @@
 
 - 首次进入的圆屏 / 方屏选择与「下一步」实际模拟器截图（Wear OS 5.1）：
 
-| 圆屏 · 首次选择 | 圆屏 · 点「下一步」进入 WebDAV 配置 | 方屏 · 首次选择 |
+| 圆屏 · 首次选择 | 圆屏 · 点「下一步」后的手表首页 | 方屏 · 首次选择 |
 | --- | --- | --- |
-| ![圆屏首次选择](screenshots/wear-round-shape-setup.png) | ![圆屏下一步后配置](screenshots/wear-round-shape-next.png) | ![方屏首次选择](screenshots/wear-square-shape-setup.png) |
+| ![圆屏首次选择](screenshots/wear-round-shape-setup.png) | ![圆屏下一步后首页](screenshots/wear-round-unconfigured-home.png) | ![方屏首次选择](screenshots/wear-square-shape-setup.png) |
 
-- 3.27.1 新增「跳过 WebDAV」：WebDAV 配置页顶部始终可见；点击后直接回到手表首页（未配置态），
-  之后可从「配置 WebDAV」再回来设置：
+- 3.27.2 真正可跳过 WebDAV：未配置首页显示 `WebDAV 未配置 / 可以先跳过`，主按钮是 `立即上传`
+  （点击时才打开配置表单），`稍后` 直接退出到表盘；WebDAV 配置页顶部也有 `跳过 WebDAV`，点击回到
+  这个不要求填写配置的首页。不会在 `Next` 或 `跳过` 后再次弹出配置表单：
 
-  | 圆屏 · WebDAV 配置页的跳过按钮 | 圆屏 · 跳过后回到手表首页 |
+  | 圆屏 · WebDAV 配置页的跳过按钮 | 圆屏 · 未配置首页（点「稍后」退出到表盘） |
   | --- | --- |
   | ![圆屏跳过 WebDAV](screenshots/wear-round-skip-config.png) | ![跳过后首页](screenshots/wear-round-skip-home.png) |
 
@@ -98,10 +99,11 @@
   192dp 级短屏自动隐藏可选「云端版本数」行，主按钮 48–56dp，圆角不被裁切。
 - 方屏：8/12dp 紧凑边距、整宽控件、纵向滚动；显示云端版本数。
 - **首次进入先选屏幕形状**：192dp 圆屏首屏只显示「选择手表屏幕」+「圆屏 / 方屏」+「下一步」，
-  无需滚动即可点击；「下一步」后进入 WebDAV 配置（未配置时）或首页，选择会被记住。配置页顶部也
-  可以随时修改屏幕形状；首次选择页始终使用圆屏安全区，即使个别设备把圆屏误报为方屏也能正常点按。
-- **WebDAV 可跳过**：WebDAV 配置页顶部提供「跳过 WebDAV」次级按钮，首次引导不填写账号密码也能
-  直接进入手表首页；首页保留「配置 WebDAV」入口，之后可随时回来设置，不再被配置表单锁住。
+  无需滚动即可点击；「下一步」后直接进入手表首页，不再强制打开 WebDAV 配置；选择会被记住。
+  配置页顶部可以随时修改屏幕形状；首次选择页始终使用圆屏安全区，即使个别设备把圆屏误报为方屏也能正常点按。
+- **WebDAV 可跳过**：未配置 WebDAV 时首页不再整页显示配置引导，而是「WebDAV 未配置 / 可以先跳过」+
+  `立即上传` + `稍后`；不点 `立即上传` 就不会进入配置表单，点 `稍后` 直接退出到表盘。下次启动仍进入
+  这个首页（不再重复形状选择）；需要备份时再点 `立即上传` 或配置页的「跳过 WebDAV」入口回来设置。
 - 手表判定在 `FEATURE_WATCH` / `UI_MODE_TYPE_WATCH` 之外增加小屏与圆屏兜底，避免未声明 watch
   feature 的国产圆屏手表落入手机端 Welcome/Onboarding（其「下一步」在小圆屏上本来就无法操作）。
 - 体验：首屏显示连接状态与上次备份时间；主操作为「立即上传」；上传中显示阶段、环形进度、真实字节、
@@ -178,13 +180,13 @@ Release（R8 + 资源压缩 + 本地签名）构建示例：
 ```
 
 > 本仓库交付的两个 release 包位于 [`dist/`](../../dist/)，使用本地新生成的 keystore 签名（不是上游签名）；
-> 校验值见 [`dist/SHA256SUMS.txt`](../../dist/SHA256SUMS.txt) / 3.27.1 清单
-> [`dist/SHA256SUMS-3.27.1.txt`](../../dist/SHA256SUMS-3.27.1.txt)。如需更新覆盖安装，请使用同一签名。
+> 校验值见 [`dist/SHA256SUMS.txt`](../../dist/SHA256SUMS.txt) / 3.27.2 清单
+> [`dist/SHA256SUMS-3.27.2.txt`](../../dist/SHA256SUMS-3.27.2.txt)。如需更新覆盖安装，请使用同一签名。
 
 ## 安装与运行
 
-- **手机 / 平板**：安装 `dist/legado-next-3.27.1-core-universal-release.apk`（基础包，29.16 MB）
-  或 `dist/legado-next-3.27.1-comic-universal-release.apk`（含本地漫画推理引擎的漫画增强版，191.82 MB）。
+- **手机 / 平板**：安装 `dist/legado-next-3.27.2-core-universal-release.apk`（基础包，29.17 MB）
+  或 `dist/legado-next-3.27.2-comic-universal-release.apk`（含本地漫画推理引擎的漫画增强版，191.82 MB）。
   首次进入备份中心：我的 → 备份与恢复 → 备份中心 → 编辑配置。
 - **旧版用户**：使用相同签名构建/重签后可覆盖安装；原有书架、书源、设置与云端旧备份都按原格式
   保留/可恢复。不同签名的 APK 需先卸载旧版（卸载前请在应用内完成本地或 WebDAV 备份）。
@@ -202,16 +204,17 @@ Release（R8 + 资源压缩 + 本地签名）构建示例：
 见 [VERIFICATION.md](VERIFICATION.md)。核心结果包括：
 
 - `:app:compileAppCoreDebugKotlin` 成功；
-- 153 个定向单测（WebDAV、备份中心、手表、WebView/API 29、关于页品牌、截图）**0 失败**；
+- 154 个定向单测（WebDAV、备份中心、手表、WebView/API 29、关于页品牌、截图）**0 失败**；
 - API 29 模拟器上旧的 `backup2024-05-01.zip` 通过真实 `Restore` 入口恢复；
 - 圆屏和方屏 Wear OS 模拟器桌面 / 布局实测；
 - `appCoreRelease` 与 `appComicRelease` 均 **BUILD SUCCESSFUL**，`lintVitalRelease` 两包均无 error/warning，
-  签名验证通过（v2/v3），`versionCode = 32701`、`versionName = 3.27.1`；
-- 3.27.1 `appCoreRelease`（R8 universal）已覆盖安装到 Android 10 模拟器并打开 About，显示
-  `Legado Next / 3.27.1`；在 Wear OS 5.1 圆屏 192dp 卸载重装该 release，首启选择 → Next →
-  `Skip WebDAV` → 未配置态手表首页，无崩溃；
-- core / comic 的 universal release APK 分别 29.16 MB / 191.82 MB，SHA-256 记录在
-  `dist/SHA256SUMS-3.27.1.txt`。
+  签名验证通过（v2/v3），`versionCode = 32702`、`versionName = 3.27.2`；
+- 3.27.2 `appCoreRelease`（R8 universal）已覆盖安装到 Android 10 模拟器并打开 About，显示
+  `Legado Next / 3.27.2`；在 Wear OS 5.1 圆屏 192dp 卸载重装该 release，首启选择 → Next →
+  未配置首页（`WebDAV 未配置 / 可以先跳过`），点 `Later` 退出到表盘、重开直接回首页；
+  点 `Back up now` 才打开配置页，`Skip WebDAV` 回到该首页；无崩溃；
+- core / comic 的 universal release APK 分别 29.17 MB / 191.82 MB，SHA-256 记录在
+  `dist/SHA256SUMS-3.27.2.txt`。
 
 ## 已知边界与未验证项
 
@@ -225,12 +228,15 @@ Release（R8 + 资源压缩 + 本地签名）构建示例：
 - Watch 应用与手机应用不自动同步 WebDAV 凭据；需要表内配置或旧备份恢复。
 - 真机 TalkBack、不同字体缩放/系统语言下的手表 IME 行为未人工实测。
 - core release APK 已在 Android 10 模拟器做过启动/About 冒烟，并在圆屏手表做过首次选择→跳过 WebDAV
-  入口回归；release 包上的实际 WebDAV 上传/恢复，以及 comic release 的运行时启动未另行回归
-  （这些路径的验证使用 debug universal APK）。发版前建议再安装 core/comic release 复测编辑配置、
-  上传/恢复及手表入口。
+  （3.27.2）入口回归；release 包上的实际 WebDAV 上传/恢复、方屏 3.27.2 release 运行，以及 comic
+  release 的运行时启动未另行回归（这些路径的验证使用 debug universal APK）。发版前建议再安装
+  core/comic release 复测编辑配置、上传/恢复及手表入口。
+- **手表端目前是独立备份上传页，没有书架/阅读首页**；3.27.2 的「跳过 WebDAV」是回到不强制配置的
+  上传首页并可通过 `Later` 退出到表盘，不会进入 Legado 主界面。若期望跳过 WebDAV 后打开书架/阅读
+  主界面，需要另行增加手表端主界面入口（尚未实现）。
 - 第三方 OpenList 测试站点（站点、账号、凭据与路径不在公开文档记录）：429 已确认是连续登录失败锁定
   （约 5 分钟，重试会延长锁定）；锁定期后仍 404 属 OpenList 已知服务端问题
   [#2527](https://github.com/OpenListTeam/OpenList/issues/2527)：非根 `base_path` 用户的 WebDAV
   `/dav/` 在认证通过后返回 404。因此未在该站点完成上传；详情见 `VERIFICATION.md` §4.5。
-- 未跑仓库全量 lint（`lintAppCoreDebug`/`lintAppComicDebug`）或全部既有单测；本轮为 22 个测试类 153 个定向测试 +
+- 未跑仓库全量 lint（`lintAppCoreDebug`/`lintAppComicDebug`）或全部既有单测；本轮为 22 个测试类 154 个定向测试 +
   `lintVitalRelease`。Comic 变体未单独跑新功能单测（新增代码在共享 main 源集，core 已覆盖）。

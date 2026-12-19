@@ -144,6 +144,19 @@ class NextUiScreenshotTest {
     }
 
     @Test
+    fun watchRoundUnconfiguredHome() {
+        setWatchContent(
+            shape = WatchScreenShape.Round,
+            sizeDp = 192f,
+            state = WatchUploadUiState(
+                configured = false,
+                connection = WebDavConnectionState.Unconfigured,
+            ),
+        )
+        capture("watch-round-unconfigured-home")
+    }
+
+    @Test
     fun watchRoundUploading() {
         setWatchContent(
             shape = WatchScreenShape.Round,

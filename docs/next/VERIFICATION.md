@@ -1,4 +1,4 @@
-# Legado Next 3.27.1 验证记录
+# Legado Next 3.27.2 验证记录
 
 记录日期：2026-12-18（Asia/Shanghai）。所有结果来自本机实际执行；未执行或仅由开发阶段离线脚本验证的项目
 会单独标明，不混入“已通过”。
@@ -51,7 +51,7 @@ $env:GRADLE_USER_HOME = '<与工程同盘的 Gradle 缓存目录>'
   --no-configuration-cache
 ```
 
-结果：**22 个测试类，153 tests，0 failures，0 skipped**（Gradle `BUILD SUCCESSFUL`）。
+结果：**22 个测试类，154 tests，0 failures，0 skipped**（Gradle `BUILD SUCCESSFUL`）。
 
 | 测试类 | 用例数 | 覆盖 |
 | --- | ---: | --- |
@@ -74,7 +74,7 @@ $env:GRADLE_USER_HOME = '<与工程同盘的 Gradle 缓存目录>'
 | `WebViewCompatibilityTest` | 9 | Chromium 主版本解析、华为识别、UA 回退、引擎快照 |
 | `WebViewDataCleanerTest` | 7 | `app_webview` / `app_hws_webview` 目录清理、失败聚合、超时 |
 | `Android10WebViewCompatibilityTest` | 4 | `@Config(sdk=[29])` 兼容工具与脚本语义 |
-| `NextUiScreenshotTest` | 7 | 生成备份中心/手表圆方屏设计验收图（非布局断言） |
+| `NextUiScreenshotTest` | 8 | 生成备份中心/手表圆方屏设计验收图（非布局断言）；含未配置首页 |
 | `AboutBrandingTest` | 3 | 关于页/链接/应用名归属 yangyang8002，同时保留上游 GPL 鸣谢 |
 | `AboutViewModelTest`（既有） | 1 | 关于页既有 ViewModel 行为 |
 
@@ -144,37 +144,44 @@ Wear 模拟器经 `10.0.2.2:8123` 访问；在 **192dp 圆屏** 的 `WatchUpload
 5. 说明：这是本地 WebDAV 服务实测，不是坚果云/OneDrive/Nextcloud 真实账号；该轮用于验证手表端真实
    配置、测试连接、真实 PUT 上传与成功反馈，同时验证 Android 侧上传后 PROPFIND 校验路径。
 
-### 4.3 首次进入「圆屏 / 方屏选择 → 下一步」实测（第二轮反馈修复）
+### 4.3 首次进入「圆屏 / 方屏选择 → 下一步」实测（3.27.2 更新）
 
-- **圆屏（192dp，384×384）**：卸载重装 debug APK 后首次启动直接进入新选择页，UI dump 仅有
+- **圆屏（192dp，384×384）**：卸载重装 debug APK 后首次启动直接进入选择页，UI dump 仅有
   `Choose watch screen / Round / Square / Next`，全部位于 192dp 圆内；截图
   `screenshots/wear-round-shape-setup.png`。
-  - 点击 `Square` → 再点 `Round` → 点 `Next`：**成功进入 WebDAV 配置页**，页首显示「屏幕形状」
-    双选；`shared_prefs/watch_upload_display.xml` 写入 `screen_shape=round`、
-    `shape_setup_complete=true`；截图 `screenshots/wear-round-shape-next.png`。
-  - 在配置页切到 `Square`，pref 变 `square`；切回 `Round`，pref 变 `round`。按返回关闭配置后
-    强杀并重新启动：**不再出现首次选择页**，直接进入首页（且保持所选的圆屏布局）。
-  - 本机运行日志与 UI 树确认 `Next` 可点；旧实现中若设备 `isScreenRound` 误报为方屏，首次选择页
-    现在固定用圆屏安全区；同时 `FEATURE_WATCH` 之外增加 `UI_MODE_TYPE_WATCH`、小屏与圆屏兜底。
+  - 点击 `Square` → 再点 `Round` → 点 `Next`：**直接进入手表首页**（未配置态，不再自动打开 WebDAV
+    配置表单）；UI 树为 `WebDAV not set up / You can skip for now. / Back up now / Later`；
+    `shared_prefs/watch_upload_display.xml` 写入 `screen_shape=round`、`shape_setup_complete=true`；
+    截图 `screenshots/wear-round-unconfigured-home.png` / `screenshots/wear-round-skip-home.png`。
+  - 在首页点 `Back up now` 才打开 WebDAV 配置页；配置页切到 `Square` / `Round` 会立即写 pref。
+    按返回关闭配置或点 `Skip WebDAV` 回到上面那个未配置首页；强杀并重新启动：**不再出现首次选择页**，
+    直接进入该首页（保持所选的圆屏布局）。
+  - 本机运行日志与 UI 树确认 `Next` 可点；首次选择页固定用圆屏安全区；`FEATURE_WATCH` 之外增加
+    `UI_MODE_TYPE_WATCH`、小屏与圆屏兜底。
 - **方屏（180dp，360×360）**：卸载重装后首次启动显示同样的选择页（标题分两行），`Next` 可点；
-  点击后进入 WebDAV 配置，pref 写入 `screen_shape=square`、`shape_setup_complete=true`；
+  点击后进入未配置首页，pref 写入 `screen_shape=square`、`shape_setup_complete=true`；
   截图 `screenshots/wear-square-shape-setup.png`。
-- 相关单测：`WatchDisplayPreferencesTest` 3 个、`WatchLauncherControllerTest` 9 个（新增 3 个检测
-  策略用例）、`WatchUploadLayoutPolicyTest` 10 个全部通过。
+- 相关单测：`WatchDisplayPreferencesTest` 3 个、`WatchLauncherControllerTest` 9 个、
+  `WatchUploadLayoutPolicyTest` 10 个全部通过。
 
-### 4.4 「跳过 WebDAV」实测（第三轮反馈修复）
+### 4.4 「跳过 WebDAV」实测（3.27.2 修复）
 
-- 在圆屏 192dp（Wear OS 5.1）卸载重装含修复的 debug APK：首次选择页点 `Next` 后进入 WebDAV 配置，
-  顶部在 `Back / WebDAV setup` 下方出现整宽 **Skip WebDAV** 按钮（UI 树 bounds
-  `[119,189][266,217]`，位于首屏、无需滚动；截图 `screenshots/wear-round-skip-config.png`）。
-- 实际点击 Skip WebDAV（坐标 192,203）→ 成功回到手表首页未配置态：
-  `Set up WebDAV / Add WebDAV to back up from this watch. / Set up WebDAV / Phone: ...`；
-  截图 `screenshots/wear-round-skip-home.png`。`watch_upload_display.xml` 中
-  `screen_shape=round`、`shape_setup_complete=true` 保持不变。
-- 跳过仅关闭配置表单，不写入任何 WebDAV 凭据；之后可从首页的「Set up WebDAV / 配置 WebDAV」再次进入，
-  配置页同样保留 Skip WebDAV；已配置用户不会受此按钮影响（点击只是关闭表单回到首页）。
-- 相关既有测试：`WatchUploadViewModelTest` 中 `CloseConfig` 会把 `editingConfig` 置回 false，
-  回到首页；本轮 153 个定向单测复跑通过（见第 2 节）。
+- 圆屏 192dp（Wear OS 5.1）卸载重装 debug APK：
+  1. 首次选择页点 `Next` → 直接进入未配置首页，不再弹出配置表单。UI 树：
+     `WebDAV not set up [102,61][308,89]`、`You can skip for now. [63,95][321,120]`、
+     `Back up now [111,158][273,191]`、`Later [165,262][220,290]`；四项均在 192dp 圆屏安全区内，
+     无需滚动；截图 `screenshots/wear-round-unconfigured-home.png` / `wear-round-skip-home.png`。
+  2. 点击 `Later`（中心约 192,276）→ 顶部 Activity 变为 Wear OS `SysUiActivity`（回到表盘）；
+     `WatchUploadActivity` 退出，不再要求配置。重新启动 App → 直接进入同一未配置首页（不再出现
+     首次选择页，也不弹出 WebDAV 表单）。
+  3. 首页点 `Back up now` → 才打开 WebDAV 配置页（顶部 `Skip WebDAV` 仍在）；点击 `Skip WebDAV` →
+     回到未配置首页，不写入任何 WebDAV 凭据，`watch_upload_display.xml` 的
+     `screen_shape=round`、`shape_setup_complete=true` 保持不变。
+- 代码层：`WatchUploadActivity.onShapeSetupNext` 不再调用 `OpenConfig`；`HomePanel` 未配置分支改为
+  普通首页（状态行 + 一句可跳过提示 + `Back up now` / `Later`），`Later` 通过 `onExit` 结束当前 Activity；
+  配置页 `Skip WebDAV` 仍走 `CloseConfig` 回到此首页。
+- 相关既有测试：`WatchUploadViewModelTest` 中 `CloseConfig` 会把 `editingConfig` 置回 false；
+  `NextUiScreenshotTest` 新增 `watchRoundUnconfiguredHome` 截图用例。本轮 **154 个定向单测**通过（见第 2 节）。
 
 ### 4.5 第三方 OpenList/AList 实测（公开文档不记录站点、账号、凭据或目录）
 
@@ -201,7 +208,8 @@ Wear 模拟器经 `10.0.2.2:8123` 访问；在 **192dp 圆屏** 的 `WatchUpload
 - 真实模拟器截图：`wear-round-launcher.png`、`wear-square-launcher.png`、
   `wear-round-connected.png`、`wear-round-uploaded.png`、`a10-backup-center.png`、
   `a10-release-backup-center.png`、`about-branded.png`、`wear-round-shape-setup.png`、
-  `wear-round-shape-next.png`、`wear-square-shape-setup.png`；并合成一张总览 `overview.png`
+  `wear-round-unconfigured-home.png`、`wear-round-skip-config.png`、`wear-round-skip-home.png`、
+  `wear-square-shape-setup.png`；并合成一张总览 `overview.png`
   （仅排版既有真实截图，不修改内容）。
 - 人工检查关注：浅色/深色动态色可读性、旧版兼容徽标与文件名、上传阶段/字节进度、圆屏边缘未裁切、
   方屏整宽按钮、小屏可滚动。未做 TalkBack 真机朗读、不同字体缩放/系统语言的完整人工回归。
@@ -209,49 +217,62 @@ Wear 模拟器经 `10.0.2.2:8123` 访问；在 **192dp 圆屏** 的 `WatchUpload
 ## 6. Release / 交付记录
 
 签名使用本机生成的本地 keystore（RSA 4096；keystore 路径、alias 与口令不写入仓库，也不提交进 Git）；
-**不是上游/官方签名**。首次安装本包需与旧签名版本二选一
-（或先用同一签名重签旧版）；包名仍为 `io.legato.kazusa`。
+**不是上游/官方签名**。首次安装本包需与旧签名版本二选一（或先用同一签名重签旧版）；包名仍为
+`io.legato.kazusa`。
 
-> **3.27.0 → 3.27.1**：3.27.0 的 GitHub Release 与 assets 仍保留；当前交付为 **3.27.1**。
-> 3.27.1 新增「跳过 WebDAV」并改进 OpenList 429/404 提示与重试；同签名、`versionCode = 32701`，
-> 可直接覆盖 3.27.0。两版共享此前全部备份中心/WebDAV/手表/WebView 功能。
+> **3.27.2（当前交付）**：3.27.0、3.27.1 的 GitHub Release 与 assets 保留；3.27.2 修复「跳过 WebDAV
+> 后仍回到配置引导」的问题：形状选择 `Next` 直接进入首页、未配置首页可 `稍后` 退出、只有主动点
+> `立即上传` 才打开配置。同签名、`versionCode = 32702`，可直接覆盖旧版。
 
-### 6.1 core（`appCoreRelease`，3.27.1）
+### 6.1 core（`appCoreRelease`，3.27.2）
 
-- 构建：`:app:compileAppCoreReleaseKotlin` → **BUILD SUCCESSFUL in 1m 44s**；结束 Kotlin daemon 后
+- 构建：`:app:compileAppCoreReleaseKotlin` → **BUILD SUCCESSFUL in 2m 11s**；结束 Kotlin daemon 后
   `:app:assembleAppCoreRelease`（`-Pandroid.r8.maxWorkers=2 --max-workers=2`，
   `-Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8"`）→
-  **BUILD SUCCESSFUL in 7m 58s**；`minifyAppCoreReleaseWithR8`、`lintVitalAppCoreRelease`、
+  **BUILD SUCCESSFUL in 7m 38s**；`minifyAppCoreReleaseWithR8`、`lintVitalAppCoreRelease`、
   `packageAppCoreRelease` 均成功。
-- `lintVitalReportAppCoreRelease` 复用同日 08:25 成功结果（当时输出 **Lint found no errors or warnings**，
-  最后仅改 WebDavException 文案/重试判断后被判 UP-TO-DATE；这是 release lintVital，不是全量
+- `lintVitalReportAppCoreRelease`：**Lint found no errors or warnings**（release lintVital，不是全量
   `lintAppCoreDebug`；baseline 有 545 条未命中提示，仓库既有）。
-- 交付 APK：`dist/legado-next-3.27.1-core-universal-release.apk`，**29.16 MB**（30,571,830 bytes）；
-  `SHA-256 = 7CBD8776E939EB8D6C9FB334404EFCB7723586B1CB637DC6F79568D9559F170A`。
-- `aapt dump badging`：`package io.legato.kazusa`、`versionCode 32701`、`versionName 3.27.1`、
+- 交付 APK：`dist/legado-next-3.27.2-core-universal-release.apk`，**29.17 MB**（30,587,994 bytes）；
+  `SHA-256 = EE6B57C3FA88932725626AB413248A203CCAD88C98390D91945357AB38ACC85A`。
+- `aapt dump badging`：`package io.legato.kazusa`、`versionCode 32702`、`versionName 3.27.2`、
   `application-label 'Legado Next'` / `application-label-zh-CN '阅读 Next'` /
   `application-label-zh-TW '閱讀 Next'`、`sdkVersion 26`、`targetSdkVersion 37`；native-code 含
   arm64-v8a / armeabi-v7a / x86 / x86_64（universal 可装模拟器与真机）。
 - `apksigner verify --verbose --print-certs`：**Verifies**，v2/v3 均 true；证书 SHA-256
-  `73886a0b3212c5ff61f91d134abe4ff624634e20f6b7b6d624572c78282a7f65`（与 3.27.0 同证书）。
-- R8 release 运行回归（3.27.1）：在 Android 10 模拟器覆盖安装 dist/legado-next-3.27.1-core-universal-release.apk（同签名、保留数据），启动 MainActivity → Me → About，实际显示 Legado Next / 3.27.1、Author Maintainer yangyang8002 · GitHub / yangyang8002.xin 与 Upstream project and credits，无 FATAL；截图 screenshots/about-branded.png。另在 Wear OS 5.1 圆屏 192dp 卸载重装该 release：首次选择 → Next → 点击 Skip WebDAV → 未配置态手表首页（Set up WebDAV）；screen_shape=round、shape_setup_complete=true 保持，无崩溃；UI 树 Skip WebDAV [119,189][266,217]，首页见 Set up WebDAV / Add WebDAV to back up from this watch.；截图 screenshots/wear-round-skip-config.png / wear-round-skip-home.png。
+  `73886a0b3212c5ff61f91d134abe4ff624634e20f6b7b6d624572c78282a7f65`（与 3.27.0/3.27.1 同证书）。
+- **R8 release 运行回归（core 3.27.2）**：
+  - **Wear OS 5.1 圆屏 192dp 卸载重装该 release**：首启显示 `Choose watch screen / Round / Square / Next`；
+    点 `Next` 后**直接进入未配置首页**（UI 树：`WebDAV not set up [102,61][308,89]`、
+    `You can skip for now. [63,95][321,120]`、`Back up now [111,158][273,191]`、
+    `Later [165,262][220,290]`；无需滚动，无自动配置表单）。点 `Later`（192,276）→ 顶部变为
+    `SysUiActivity`（表盘），`WatchUploadActivity` 退出；重新启动 App → 直接回到同一未配置首页
+    （不再询问形状，不弹配置）。点 `Back up now` → 才打开 WebDAV 配置页，点 `Skip WebDAV` →
+    回到未配置首页；未写入任何凭据。截图 `screenshots/wear-round-unconfigured-home.png` /
+    `wear-round-skip-home.png`、`screenshots/wear-round-skip-config.png`。
+  - **Android 10 模拟器**（AOSP API 29）：`adb install -r` 覆盖 3.27.1（同签名保留数据），启动
+    MainActivity → Me → About，实际显示 `Legado Next / 3.27.2`、Author
+    `Maintainer yangyang8002 · GitHub / yangyang8002.xin` 与 `Upstream project and credits`；无
+    FATAL EXCEPTION，截图 `screenshots/about-branded.png`（由本次 release 实机重拍）。
+- R8 mapping 位于 `app/build/outputs/mapping/appCoreRelease/`；arm64-v8a / armeabi-v7a 分包输出在
+  `app/build/outputs/apk/appCore/release/`。
 
-### 6.2 comic（`appComicRelease`，3.27.1）
+### 6.2 comic（`appComicRelease`，3.27.2）
 
-- 构建：`:app:compileAppComicReleaseKotlin` → **BUILD SUCCESSFUL in 2m 13s**；结束 Kotlin daemon 后
+- 构建：`:app:compileAppComicReleaseKotlin` → **BUILD SUCCESSFUL in 2m 25s**；结束 Kotlin daemon 后
   `:app:assembleAppComicRelease`（同签名参数、8GB heap、`--max-workers=2`）→
-  **BUILD SUCCESSFUL in 7m 29s**；`minifyAppComicReleaseWithR8`、
+  **BUILD SUCCESSFUL in 7m 27s**；`minifyAppComicReleaseWithR8`、
   `lintVitalAnalyzeAppComicRelease`、`optimizeAppComicReleaseResources`、`packageAppComicRelease`
-  均完成；无 OOM（3.27.0 时首次默认 4G 曾 OOM，之后均使用 8G）。
+  均完成；无 OOM。
 - `lintVitalReportAppComicRelease`：**Lint found no errors or warnings**（release lintVital，不是全量 lint）。
-- 交付 APK：`dist/legado-next-3.27.1-comic-universal-release.apk`，**191.82 MB**（201,142,926 bytes）；
-  `SHA-256 = C35C2B2DB198C34362736A159C8F940EB2D56B637AEA9907BF5E3FCA25A01F0A`。
-- `aapt dump badging`：`package io.legato.kazusa`、`versionCode 32701`、`versionName 3.27.1`、
+- 交付 APK：`dist/legado-next-3.27.2-comic-universal-release.apk`，**191.82 MB**（201,142,675 bytes）；
+  `SHA-256 = 4EA5F6097C444D4538F2645E997C75CCE717C539B26F3D900281A9EB15347C1E`。
+- `aapt dump badging`：`package io.legato.kazusa`、`versionCode 32702`、`versionName 3.27.2`、
   `application-label 'Legado Next'`、`minSdk 26`、`targetSdk 37`；native-code 含
   arm64-v8a / armeabi-v7a / x86 / x86_64。
 - `apksigner verify --verbose`：**Verifies**，v2/v3 均 true；证书 SHA-256 与 core 完全一致
   (`73886a0b3212c5ff61f91d134abe4ff624634e20f6b7b6d624572c78282a7f65`)。
-- 与 core 同一 `versionCode`、同一签名、同一 Release；`dist/SHA256SUMS-3.27.1.txt` 记录两包校验值。
+- 与 core 同一 `versionCode`、同一签名、同一 Release；`dist/SHA256SUMS-3.27.2.txt` 记录两包校验值。
   **comic release 未安装到设备做运行时回归**（仅 core release 已做运行时冒烟；comic 与 core 共享全部
   新增代码，差异在既有漫画推理引擎）。
 
@@ -259,15 +280,13 @@ Wear 模拟器经 `10.0.2.2:8123` 访问；在 **192dp 圆屏** 的 `WatchUpload
 
 | 文件 | 大小 | SHA-256 |
 | --- | ---: | --- |
-| `dist/legado-next-3.27.1-core-universal-release.apk` | 29.16 MB | `7cbd8776e939eb8d6c9fb334404efcb7723586b1cb637dc6f79568d9559f170a` |
-| `dist/legado-next-3.27.1-comic-universal-release.apk` | 191.82 MB | `c35c2b2db198c34362736a159c8f940eb2d56b637aea9907bf5e3fca25a01f0a` |
-| `dist/SHA256SUMS-3.27.1.txt` | 3.27.1 校验清单 | — |
-| `dist/SHA256SUMS.txt` | 3.27.0 + 3.27.1 校验清单 | — |
+| `dist/legado-next-3.27.2-core-universal-release.apk` | 29.17 MB | `ee6b57c3fa88932725626ab413248a203ccad88c98390d91945357ab38acc85a` |
+| `dist/legado-next-3.27.2-comic-universal-release.apk` | 191.82 MB | `4ea5f6097c444d4538f2645e997c75cce717c539b26f3d900281a9eb15347c1e` |
+| `dist/SHA256SUMS-3.27.2.txt` | 3.27.2 校验清单 | — |
+| `dist/SHA256SUMS.txt` | 3.27.0 + 3.27.1 + 3.27.2 校验清单 | — |
 
-两包均已 `apksigner verify`（v2/v3）通过；R8 mapping 位于
-`app/build/outputs/mapping/appCoreRelease/` 与 `app/build/outputs/mapping/appComicRelease/`。
-3.27.0 的 APK（`dist/legado-next-3.27.0-*` 与 GitHub Release `3.27.0`）保留作历史版本，不含
-「跳过 WebDAV」修复。
+两包均已 `apksigner verify`（v2/v3）通过；3.27.0 / 3.27.1 的 APK 保留作历史版本（不含 3.27.2 的
+「Next 直接到首页 + 稍后退出」修复）。
 
 ## 7. 作者、关于页与开源署名（第二轮反馈修复）
 

@@ -21,8 +21,9 @@
     <string name="watch_upload_connection_failed_unknown">无法连接 WebDAV 服务器。</string>
     <string name="watch_upload_cancelled">已取消上传</string>
 
-    <string name="watch_upload_unconfigured_title">配置 WebDAV</string>
-    <string name="watch_upload_unconfigured_body">填写 WebDAV 服务器和账号，即可在手表上备份。</string>
+    <string name="watch_upload_unconfigured_title">WebDAV 未配置</string>
+    <string name="watch_upload_unconfigured_body">可以先跳过。</string>
+    <string name="watch_upload_later">稍后</string>
     <string name="watch_upload_unconfigured_phone_hint">手机端：设置 → 备份与恢复 → 备份中心</string>
     <string name="watch_upload_unconfigured_action">配置 WebDAV</string>
 

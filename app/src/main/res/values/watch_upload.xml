@@ -37,8 +37,9 @@
     <string name="watch_upload_cancelled">Upload cancelled</string>
 
     <!-- Unconfigured guide -->
-    <string name="watch_upload_unconfigured_title">Set up WebDAV</string>
-    <string name="watch_upload_unconfigured_body">Add WebDAV to back up from this watch.</string>
+    <string name="watch_upload_unconfigured_title">WebDAV not set up</string>
+    <string name="watch_upload_unconfigured_body">You can skip for now.</string>
+    <string name="watch_upload_later">Later</string>
     <string name="watch_upload_unconfigured_phone_hint">Phone: Settings → Backup and restore → Backup center.</string>
     <string name="watch_upload_unconfigured_action">Set up WebDAV</string>
 
