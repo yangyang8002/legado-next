@@ -2,7 +2,7 @@ package io.legado.app.lib.webdav
 
 /**
  * WebDAV 失败分类，供调用方区分鉴权、限流、服务端/网络等错误；
- * 是否值得自动重试也由分类决定（网络、429、5xx 才重试）。
+ * 是否值得自动重试也由分类决定（网络、429、5xx 才重试；429 最终是否重试由上传循环按 Retry-After 判断）。
  */
 enum class WebDavErrorType {
     AUTHENTICATION,
@@ -38,6 +38,8 @@ class WebDavHttpException(
     message: String,
     statusCode: Int,
     errorType: WebDavErrorType = webDavErrorTypeForStatus(statusCode),
+    /** 服务器通过 Retry-After 明确给出的等待毫秒数；没有该头时为 null。 */
+    val retryAfterMillis: Long? = null,
 ) : WebDavException(message, statusCode, errorType) {
     /** 与参考实现一致的短别名；等价于 [statusCode]。 */
     val code: Int get() = statusCode ?: 0
@@ -84,9 +86,13 @@ internal fun webDavHttpErrorMessage(
     val base = when (errorType) {
         WebDavErrorType.AUTHENTICATION -> "WebDAV 鉴权失败($statusCode)：账号或密码无效"
         WebDavErrorType.ACCESS_DENIED -> "WebDAV 拒绝访问($statusCode)：账号无此路径权限"
-        WebDavErrorType.NOT_FOUND -> "WebDAV 资源不存在($statusCode)"
+        WebDavErrorType.NOT_FOUND ->
+            "WebDAV 路径不存在($statusCode)：请检查地址/目录；OpenList/AList 还需检查用户「基础路径」" +
+                "与存储挂载路径是否一致"
         WebDavErrorType.CONFLICT -> "WebDAV 路径冲突($statusCode)：上级目录可能不存在"
-        WebDavErrorType.RATE_LIMITED -> "WebDAV 请求过于频繁($statusCode)，请稍后重试"
+        WebDavErrorType.RATE_LIMITED ->
+            "WebDAV 请求受限($statusCode)：请求过于频繁，或账号密码连续错误触发临时锁定。" +
+                "请先确认账号密码正确，等待约 5 分钟后重试；期间不要反复测试，否则可能延长锁定"
         WebDavErrorType.SERVER -> "WebDAV 服务器错误($statusCode)，请稍后重试"
         WebDavErrorType.CLIENT -> "WebDAV 请求被拒绝($statusCode)"
         WebDavErrorType.NETWORK -> "WebDAV 网络错误"

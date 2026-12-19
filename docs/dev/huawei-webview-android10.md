@@ -238,10 +238,10 @@ ES5 转换要点（相对旧 `JS_INJECTION` / `JS_INJECTION2` / `basicJs`）：
 
 ### 5.2 集成后的 Gradle / 模拟器验证（lead 实际执行）
 
-1. **编译与定向单测**：`GRADLE_USER_HOME=E:\gradle-home`（绕过 Windows KSP 跨盘问题）。
+1. **编译与定向单测**：通过 `GRADLE_USER_HOME` 使用与工程同盘的 Gradle 缓存（绕过 Windows KSP 跨盘问题）。
    - `:app:compileAppCoreDebugKotlin` / `:app:assembleAppCoreDebug`：BUILD SUCCESSFUL。
    - 定向单测（`io.legado.app.lib.webdav.*`、`feature.backup.*`、`feature.watch.*`、
-     `help.webView.*`、`compat.*`、WebDav 兼容/策略、关于页品牌、截图测试）共 **149 tests, 0 failures**，
+     `help.webView.*`、`compat.*`、WebDav 兼容/策略、关于页品牌、截图测试）共 **153 tests, 0 failures**，
      其中 `help.webView.*` 30 个（脚本 14 + 兼容工具 9 + 数据清理 7）、`compat.*` 4 个均为
      Robolectric **`@Config(sdk = [29])`** 用例；实际使用
      `-ProbolectricRepoUrl=https://maven.aliyun.com/repository/public` 拉取 API 29/35 运行时。
@@ -259,7 +259,7 @@ ES5 转换要点（相对旧 `JS_INJECTION` / `JS_INJECTION2` / `basicJs`）：
 复现命令：
 
 ```powershell
-$env:GRADLE_USER_HOME = 'E:\gradle-home'   # 与仓库同盘，避免 KSP 跨盘根路径问题
+$env:GRADLE_USER_HOME = '<与仓库同盘的 Gradle 缓存目录>'   # 避免 KSP 跨盘根路径问题
 .\gradlew.bat :app:testAppCoreDebugUnitTest `
   --tests "io.legado.app.help.webView.*" --tests "io.legado.app.compat.*" `
   -ProbolectricRepoUrl=https://maven.aliyun.com/repository/public --no-configuration-cache
@@ -293,7 +293,7 @@ $env:GRADLE_USER_HOME = 'E:\gradle-home'   # 与仓库同盘，避免 KSP 跨盘
 6. **Robolectric API 29 测试已通过**（`Android10WebViewCompatibilityTest` 4/4、WebDAV API 29 等），
    但 Robolectric 只覆盖 JVM 语义，不替代 WebView 渲染实测；真实 WebView 74 的以下验证来自开发阶段
    的系统 `webview_shell` 测试页（见 5.1），不是应用内页面手工走查。
-7. **lint 未执行**：核心 debug 编译/打包与 149 个定向单测通过；全量 lint、Comic 变体及 release R8
+7. **lint 未执行**：核心 debug 编译/打包与 153 个定向单测通过；全量 lint、Comic 变体及 release R8
    验证以 `docs/next/VERIFICATION.md` 的最终记录为准。
 8. **现有 8 条 AGSL `NewApi` lint 基线**：依赖 `isRuntimeShaderSupported()` guard；本轮未验证
    miuix 内部实现，也未在 API 29 真机/模拟器上触发动态背景路径。

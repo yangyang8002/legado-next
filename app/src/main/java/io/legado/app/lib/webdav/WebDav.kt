@@ -63,6 +63,7 @@ open class WebDav(
         const val DEFAULT_RETRY_DELAY_MILLIS = 500L
 
         private const val MAX_RETRY_DELAY_MILLIS = 10_000L
+        private const val MAX_RETRY_AFTER_MILLIS = 30_000L
         private const val PROGRESS_BUFFER_SIZE = 8192
         private val XML_MEDIA_TYPE = "application/xml; charset=utf-8".toMediaType()
         private const val DEFAULT_CONTENT_TYPE = "application/octet-stream"
@@ -642,9 +643,11 @@ open class WebDav(
     }
 
     /**
-     * 所有上传入口共用的有限重试实现：只有网络 IO、HTTP 429、HTTP 5xx 会重试；
-     * 401/403/404/409 等 4xx（除 429）立即抛出。每次重试前先回调 RETRYING 再退避，
-     * 响应成功后回调一次最终 UPLOADING(bytesSent=totalBytes)。
+     * 所有上传入口共用的有限重试实现：网络 IO 与 HTTP 5xx 会指数退避重试；
+     * HTTP 429 只有在服务器明确返回 Retry-After 时才按该间隔重试，没有 Retry-After 则立即抛出。
+     * 这是为了避免 OpenList/AList 登录失败锁定期的 429：每次 429 请求都会把约 5 分钟锁定再延长，
+     * 盲目重试只会让账号更久无法使用。401/403/404/409 等其余 4xx 同样立即抛出。
+     * 每次重试前先回调 RETRYING 再退避，响应成功后回调一次最终 UPLOADING(bytesSent=totalBytes)。
      */
     private suspend fun uploadWithRetry(
         totalBytes: Long,
@@ -670,6 +673,7 @@ open class WebDav(
             )
             var lastReportedBytes = -1L
             var sentBytes = 0L
+            var retryAfterOverrideMillis: Long? = null
             try {
                 val body = bodyFactory { rawSent ->
                     val sent = if (totalBytes > 0L) rawSent.coerceAtMost(totalBytes) else rawSent
@@ -716,7 +720,13 @@ open class WebDav(
                 if (attempt >= attempts) throw failure
             } catch (e: WebDavException) {
                 lastError = e
-                if (attempt >= attempts || !e.errorType.isRetryable) throw e
+                if (e is WebDavHttpException && e.statusCode == 429) {
+                    val retryAfter = e.retryAfterMillis
+                    if (retryAfter == null || attempt >= attempts) throw e
+                    retryAfterOverrideMillis = retryAfter.coerceIn(0L, MAX_RETRY_AFTER_MILLIS)
+                } else if (attempt >= attempts || !e.errorType.isRetryable) {
+                    throw e
+                }
             } catch (e: Exception) {
                 val failure = WebDavException(
                     msg = "WebDav上传失败：${e.localizedMessage ?: e.javaClass.simpleName}",
@@ -735,7 +745,10 @@ open class WebDav(
                     maxAttempts = attempts,
                 )
             )
-            if (delayBaseMillis > 0L) {
+            val retryDelay = retryAfterOverrideMillis
+            if (retryDelay != null) {
+                if (retryDelay > 0L) delay(retryDelay)
+            } else if (delayBaseMillis > 0L) {
                 delay(backoffDelayMillis(delayBaseMillis, attempt))
             }
         }
@@ -817,10 +830,15 @@ open class WebDav(
         val (serverException, serverMessage) = parseServerErrorDocument(body)
         val errorType = webDavErrorTypeForStatus(code)
         val message = webDavHttpErrorMessage(code, errorType, serverMessage)
+        // 只支持 Retry-After 的秒数形式；HTTP-date 等其他格式交给调用方按普通 429 处理。
+        val retryAfterMillis = response.header("Retry-After")
+            ?.trim()
+            ?.toLongOrNull()
+            ?.let { seconds -> (seconds * 1000L).coerceAtLeast(0L) }
         if (serverException == "ObjectNotFound" || errorType == WebDavErrorType.NOT_FOUND) {
             throw ObjectNotFoundException(message, code)
         }
-        throw WebDavHttpException(message, code, errorType)
+        throw WebDavHttpException(message, code, errorType, retryAfterMillis)
     }
 
     private fun parseServerErrorDocument(body: String): Pair<String?, String?> {

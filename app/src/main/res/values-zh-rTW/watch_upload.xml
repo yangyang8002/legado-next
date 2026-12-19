@@ -36,6 +36,7 @@
     <string name="watch_upload_config_device_label">裝置名稱（選填）</string>
     <string name="watch_upload_config_device_hint">例如：手錶</string>
     <string name="watch_upload_config_save_and_test">儲存並測試</string>
+    <string name="watch_upload_config_skip">略過 WebDAV</string>
     <string name="watch_upload_config_saving">正在儲存…</string>
     <string name="watch_upload_config_show_password">顯示</string>
     <string name="watch_upload_config_hide_password">隱藏</string>

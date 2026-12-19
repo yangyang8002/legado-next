@@ -53,6 +53,7 @@
     <string name="watch_upload_config_device_label">Device name (optional)</string>
     <string name="watch_upload_config_device_hint">e.g. Watch</string>
     <string name="watch_upload_config_save_and_test">Save and test</string>
+    <string name="watch_upload_config_skip">Skip WebDAV</string>
     <string name="watch_upload_config_saving">Saving…</string>
     <string name="watch_upload_config_show_password">Show</string>
     <string name="watch_upload_config_hide_password">Hide</string>

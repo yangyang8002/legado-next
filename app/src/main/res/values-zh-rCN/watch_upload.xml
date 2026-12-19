@@ -36,6 +36,7 @@
     <string name="watch_upload_config_device_label">设备名（可选）</string>
     <string name="watch_upload_config_device_hint">例如：手表</string>
     <string name="watch_upload_config_save_and_test">保存并测试</string>
+    <string name="watch_upload_config_skip">跳过 WebDAV</string>
     <string name="watch_upload_config_saving">正在保存…</string>
     <string name="watch_upload_config_show_password">显示</string>
     <string name="watch_upload_config_hide_password">隐藏</string>

@@ -126,12 +126,17 @@ class WebDavUploadTest {
     }
 
     @Test
-    fun `upload retries 429 and succeeds`() {
+    fun `upload retries 429 with Retry-After and succeeds`() {
         var attempts = 0
         server.handler = { exchange, _ ->
             attempts++
             if (attempts == 1) {
-                exchange.respond(429, "slow down", contentType = "text/plain")
+                exchange.respond(
+                    429,
+                    "slow down",
+                    contentType = "text/plain",
+                    headers = mapOf("Retry-After" to "0"),
+                )
             } else {
                 exchange.respond(201, "", contentType = "")
             }
@@ -145,6 +150,26 @@ class WebDavUploadTest {
 
         assertEquals(2, server.requestsWith("PUT").size)
         assertEquals(listOf(2), progress.filter { it.stage == WebDavBackupStage.RETRYING }.map { it.attempt })
+    }
+
+    @Test
+    fun `upload does not retry 429 without Retry-After to avoid extending OpenList lockout`() {
+        server.handler = { exchange, _ ->
+            exchange.respond(429, "", contentType = "")
+        }
+
+        val error = expectFailure {
+            WebDav(server.url("backup2026-12-18.zip"), auth, client)
+                .upload(uploadFile(ByteArray(512)), retryDelayMillis = 0L)
+        }
+
+        assertTrue(error is WebDavHttpException)
+        val http = error as WebDavHttpException
+        assertEquals(429, http.statusCode)
+        assertEquals(WebDavErrorType.RATE_LIMITED, http.errorType)
+        assertEquals(1, server.requestsWith("PUT").size)
+        assertTrue(http.localizedMessage.orEmpty().contains("5 分钟"))
+        assertTrue(http.localizedMessage.orEmpty().contains("延长锁定"))
     }
 
     @Test

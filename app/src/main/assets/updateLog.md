@@ -7,6 +7,11 @@ Legado Next 是基于 [gedoor/legado](https://github.com/gedoor/legado) 与
 遵循 GPL-3.0 开源协议，感谢所有上游贡献者。项目主页：
 <https://github.com/yangyang8002/legado-next>
 
+## 3.27.1
+
+* 手表 WebDAV 配置页新增 **跳过 WebDAV** 按钮：首次引导选完圆屏/方屏后可以直接跳过，
+  进入手表首页稍后再配置；不再被 WebDAV 表单卡住。
+
 ## 3.27.0
 
 * 新增 Material 3 Expressive **备份中心**：连接状态、真实字节进度、取消/重试、云端版本列表、

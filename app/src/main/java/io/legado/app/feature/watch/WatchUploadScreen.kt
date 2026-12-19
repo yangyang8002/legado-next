@@ -864,6 +864,14 @@ private fun ConfigPanel(
                 modifier = Modifier.weight(1f),
             )
         }
+        // 首次引导/日常配置都可跳过：不填写 WebDAV 也能进入首页，之后从「配置」再补。
+        WatchSecondaryButton(
+            text = stringResource(R.string.watch_upload_config_skip),
+            onClick = { onIntent(WatchUploadIntent.CloseConfig) },
+            policy = policy,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !state.configSaving,
+        )
         // 用户可随时在这里修改屏幕形态；首次选择页已经选对时保持原值即可。
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
