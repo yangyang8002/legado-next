@@ -8,6 +8,7 @@ import io.legado.app.domain.model.WebDavBackup
 import io.legado.app.domain.model.WebDavBackupPolicy
 import io.legado.app.domain.model.WebDavBackupStage
 import io.legado.app.domain.model.WebDavConnectionState
+import io.legado.app.domain.model.WebDavProgressEmissionGate
 import io.legado.app.domain.usecase.WebDavBackupUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -242,6 +243,7 @@ class WatchUploadViewModel(
         refreshJob = null
 
         val token = ++uploadSequence
+        val progressGate = WebDavProgressEmissionGate()
         _uiState.update {
             it.copy(
                 configured = true,
@@ -255,6 +257,13 @@ class WatchUploadViewModel(
             try {
                 webDavBackupUseCase.backup { progress ->
                     if (token != uploadSequence) return@backup
+                    if (!progressGate.shouldEmit(
+                            stage = progress.stage,
+                            attempt = progress.attempt,
+                            processed = progress.bytesSent,
+                            total = progress.totalBytes,
+                        )
+                    ) return@backup
                     _uiState.update { current ->
                         if (token != uploadSequence || current.upload !is WatchUploadStatus.Uploading) {
                             current

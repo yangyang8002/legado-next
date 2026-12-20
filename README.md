@@ -6,7 +6,7 @@
 >
 > Legado Next 基于 [gedoor/legado](https://github.com/gedoor/legado) 与
 > [HapeLee/legado-with-MD3](https://github.com/HapeLee/legado-with-MD3) 修改，遵循 GPL-3.0；
-> 原始版权与上游贡献者鸣谢见 [LICENSE.md](LICENSE.md) 与本页下方「Legado Next 3.27.3」说明。
+> 原始版权与上游贡献者鸣谢见 [LICENSE.md](LICENSE.md) 与本页下方「Legado Next 3.27.4」说明。
 
 ## 📖 介绍
 
@@ -16,12 +16,12 @@ Design 3 风格重构版本。
 本项目在对 UI 进行重绘的基础上，加入了多项分支独有功能，并正在逐步从传统 View 迁移至 Jetpack Compose
 框架，目标是提供更加现代、流畅且一致的阅读体验。
 
-## 🚀 Legado Next 3.27.3（本仓库新增版本）
+## 🚀 Legado Next 3.27.4（本仓库新增版本）
 
 本项目由 **yangyang8002** 维护。`gedoor/legado` 原仓库目前只保留公告、已无可构建源码；本版本从 GitHub 上持续维护的 MD3 备份
 [HapeLee/legado-with-MD3](https://github.com/HapeLee/legado-with-MD3) 拉取（基线
 `c42f954830ab2c36ca411dc75d88ccf590ab8ce1`），并以
-[LegadoTeam/legado](https://github.com/LegadoTeam/legado) 对照旧备份格式，继续制作 **Legado Next 3.27.3**：
+[LegadoTeam/legado](https://github.com/LegadoTeam/legado) 对照旧备份格式，继续制作 **Legado Next 3.27.4**：
 
 - **备份中心（Material 3 Expressive）**：连接状态、真实字节进度的 WebDAV 上传/取消/重试、云端版本列表、
   恢复/删除/版本保留（不限/3/5/10），旧版 `backup*.zip` 标注「旧版兼容」并可恢复。
@@ -33,6 +33,11 @@ Design 3 风格重构版本。
   跳过手机端 Welcome 直接进入书架，「我的」顶部提供「备份与恢复 / 设置」快捷入口；独立上传页保留
   真实进度、取消/重试、表内配置，首次选完圆屏/方屏直接进入首页，WebDAV 可稍后配置（「稍后」退出，
   不再强制填写表单）；运行时切换 launcher，手机不出现第二个图标。
+- **手表专属优化与阅读圆屏修复（3.27.4）**：表端关闭模糊/液态玻璃/backdrop 采样并降级复杂翻页，
+  停用启动自动更新检查、WebDAV 自动同步、书架自动刷新、自动备份与整屏封面预热；WebDAV 下载改用
+  64KB 缓冲，备份/恢复进度按阶段、重试与约 1% 合并更新。阅读页正文增加圆屏安全边距、页脚改为
+  居中页码、页眉隐藏，并新增 232dp 紧凑阅读菜单（目录/书签/主题/上下一章/设置，支持字号、行距与
+  深浅色切换）。表端恢复手机备份时保留本机 WebDAV 连接配置，避免覆盖凭据导致 401。
 - **Android 10 / 鸿蒙 4 与华为 WebView**：在 Android 10（API 29，Chromium 74 WebView）实测；WebView
   注入脚本全部 ES5 安全化，补齐 `Promise`/`screen.orientation`/`window.close`/主题事件降级、华为
   `app_hws_webview` 清理与 UA 安全回退。

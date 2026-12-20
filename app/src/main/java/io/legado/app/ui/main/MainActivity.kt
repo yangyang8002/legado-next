@@ -452,19 +452,22 @@ open class MainActivity : BaseComposeActivity(), AudioPlay.CallBack {
 
         // 手表端保留完整手机功能：不再跳转到 WatchUploadActivity。启动时确保主入口与
         // Watch Backup 快捷入口（activity-alias）都可用，让用户自行选择上传或使用完整 App。
-        if (WatchLauncherController.isWatchDevice(this)) {
+        val isWatchDevice = WatchLauncherController.isWatchDevice(this)
+        if (isWatchDevice) {
             WatchLauncherController.promoteWatchLauncher(applicationContext)
         }
 
         if (checkStartupRoute()) return
-        val shouldAutoCheckUpdate = startupUpdateCheckGate.consume(
+        val shouldAutoCheckUpdate = !isWatchDevice && startupUpdateCheckGate.consume(
             otherSettingsGateway.currentSettings.autoCheckUpdateOnStart
         )
 
         // 智能自启：如果上次是手动开启状态（web_service_auto 为 true），则自启；
         // 本地网络权限缺失时先申请，磁贴等入口也通过该 extra 转发到这里。
-        val requestWebService = otherSettingsGateway.currentSettings.webServiceAutoStart ||
+        val requestWebService = !isWatchDevice && (
+                otherSettingsGateway.currentSettings.webServiceAutoStart ||
                 intent?.getBooleanExtra(MainIntent.EXTRA_WEB_SERVICE_LOCAL_NETWORK, false) == true
+                )
         if (requestWebService) {
             startWebServiceWithLocalNetworkPermission()
         }
@@ -479,18 +482,22 @@ open class MainActivity : BaseComposeActivity(), AudioPlay.CallBack {
         }
 
         lifecycleScope.launch {
-            // 有新版本先提示更新，用户关闭后再走版本更新日志，避免两个弹窗叠在一起
-            if (shouldAutoCheckUpdate) {
-                checkUpdateOnStart()
-            }
-            //版本更新
-            upVersion()
-            //备份同步
-            backupSync()
-            //自动更新书籍
-            val isAutoRefreshedBook = savedInstanceState?.getBoolean("isAutoRefreshedBook") ?: false
-            if (otherSettingsGateway.currentSettings.autoRefresh && !isAutoRefreshedBook) {
-                viewModel.upAllBookToc()
+            // 表端不做启动自动更新检查、WebDAV 自动同步与书架自动刷新：这些手机端后台任务
+            // 会同时占用小屏设备的网络、CPU 与电量，导致启动卡顿和发热；表端保留手动入口。
+            if (!isWatchDevice) {
+                // 有新版本先提示更新，用户关闭后再走版本更新日志，避免两个弹窗叠在一起
+                if (shouldAutoCheckUpdate) {
+                    checkUpdateOnStart()
+                }
+                //版本更新
+                upVersion()
+                //备份同步
+                backupSync()
+                //自动更新书籍
+                val isAutoRefreshedBook = savedInstanceState?.getBoolean("isAutoRefreshedBook") ?: false
+                if (otherSettingsGateway.currentSettings.autoRefresh && !isAutoRefreshedBook) {
+                    viewModel.upAllBookToc()
+                }
             }
         }
 
@@ -499,7 +506,10 @@ open class MainActivity : BaseComposeActivity(), AudioPlay.CallBack {
         // 的第一帧就是封面，而不是"灰底 → 稍后出现"。独立协程，不阻塞上面的启动关键路径；
         // 预热失败对 UI 无影响（卡片自己的请求会照常决定成功/错误态）。
         lifecycleScope.launch {
-            runCatching { bookshelfCoverPreloader.preloadCurrentGroupFirstScreen() }
+            // 表端让首帧先出现，封面随可见卡片懒加载，避免启动时集中解码/采样。
+            if (!isWatchDevice) {
+                runCatching { bookshelfCoverPreloader.preloadCurrentGroupFirstScreen() }
+            }
         }
     }
 

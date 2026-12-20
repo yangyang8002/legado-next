@@ -1,6 +1,6 @@
-# Legado Next 3.27.3
+# Legado Next 3.27.4
 
-![Legado Next 3.27.3 效果总览：手机备份中心、Android 10 Release 实测、圆屏与方屏手表](screenshots/overview.png)
+![Legado Next 3.27.4 效果总览：手机备份中心、Android 10 Release 实测、圆屏与方屏手表](screenshots/overview.png)
 
 > 作者 / 维护者：**yangyang8002** ｜ [GitHub](https://github.com/yangyang8002) ｜
 > [yangyang8002.xin](https://yangyang8002.xin) ｜
@@ -21,7 +21,7 @@
   `c42f954830ab2c36ca411dc75d88ccf590ab8ce1`（2026-12-11）。
 - 另拉取 [LegadoTeam/legado](https://github.com/LegadoTeam/legado)（提交
   `330e606c4d57e08adc056ff8ab7a4132c784da9a`）作为备份格式与恢复行为的对照。
-- 版本号更新为 **3.27.3**；包名与应用身份（`applicationId = io.legato.kazusa`、namespace
+- 版本号更新为 **3.27.4**；包名与应用身份（`applicationId = io.legato.kazusa`、namespace
   `io.legado.app`）保持不变。本交付包使用新生成的本地构建签名，**不能直接覆盖官方/上游签名版本**；
   要保留原有应用数据，请先备份旧应用数据并用同一签名密钥重签，或继续使用旧版签名流程构建。
 
@@ -98,6 +98,24 @@
 - 修复更新说明弹窗在 Markdown 渲染完成前被关闭导致的崩溃（`requireContext()` 在 detached
   fragment 上抛出）；静态截图见 `wear-full-main.png`、`wear-full-me.png`、
   `wear-full-backup-config.png`、`wear-full-backup-center.png`。
+
+#### 手表专属性能、温控与阅读圆屏修复（3.27.4）
+
+- **表端轻量渲染**：关闭 Haze / 液态玻璃 / 原生模糊 / 顶栏透明采样与主界面悬浮底栏的
+  backdrop 录制；阅读菜单的模糊采样与 backdrop 层在表端停用；仿真 / 卷页 / 视差翻页在表端
+  降级为轻量覆盖翻页，保留滑动、淡入、滚动与无动画等原本轻量的模式。
+- **表端后台减负**：完整手表 App 不再在启动时自动检查 GitHub 更新、自动做 WebDAV 备份同步、
+  自动刷新书架、自动启动 Web 服务或预热整屏封面；阅读暂停/退出与 Activity 销毁时的自动备份
+  也在表端停用（手机端行为不变）。表端备份与更新仍可通过界面手动触发。
+- **备份/恢复更顺滑**：WebDAV 下载缓冲从 8KB 提升到 64KB；备份与恢复的 UI 进度更新按阶段、
+  重试次数与约 1% 步进合并，避免 6MB 备份上的数百次主线程状态更新导致掉帧/发热；阶段变化、
+  首字节、重试与完成态仍即时上屏，真实字节进度语义不变。
+- **阅读界面圆屏修复**：正文左右/上下增加圆屏安全边距；页脚收为居中紧凑页码（如 `133/154`），
+  不再把书名+页码放在圆弧外；页眉在表端隐藏；新增表端专用 232dp 紧凑阅读菜单（目录 / 书签 /
+  主题 / 上一章 / 下一章 / 设置），设置子页支持字号、行距加减与深浅色切换，全部控件位于圆屏
+  内可点；手机版阅读菜单与布局保持不变。
+- **恢复时保护表端连接配置**：表端恢复手机备份时保留本机 WebDAV 地址、目录、账号、密码与设备名，
+  避免把其他设备的加密凭据/连接配置带到表端导致恢复完成后 401；手机端恢复逻辑不变。
 
 - 首次进入的圆屏 / 方屏选择与「下一步」实际模拟器截图（Wear OS 5.1）：
 
@@ -198,13 +216,13 @@ Release（R8 + 资源压缩 + 本地签名）构建示例：
 ```
 
 > 本仓库交付的两个 release 包位于 [`dist/`](../../dist/)，使用本地新生成的 keystore 签名（不是上游签名）；
-> 校验值见 [`dist/SHA256SUMS.txt`](../../dist/SHA256SUMS.txt) / 3.27.3 清单
-> [`dist/SHA256SUMS-3.27.3.txt`](../../dist/SHA256SUMS-3.27.3.txt)。如需更新覆盖安装，请使用同一签名。
+> 校验值见 [`dist/SHA256SUMS.txt`](../../dist/SHA256SUMS.txt) / 3.27.4 清单
+> [`dist/SHA256SUMS-3.27.4.txt`](../../dist/SHA256SUMS-3.27.4.txt)。如需更新覆盖安装，请使用同一签名。
 
 ## 安装与运行
 
-- **手机 / 平板**：安装 `dist/legado-next-3.27.3-core-universal-release.apk`（基础包，29.17 MB）
-  或 `dist/legado-next-3.27.3-comic-universal-release.apk`（含本地漫画推理引擎的漫画增强版，191.82 MB）。
+- **手机 / 平板**：安装 `dist/legado-next-3.27.4-core-universal-release.apk`（基础包，29.17 MB）
+  或 `dist/legado-next-3.27.4-comic-universal-release.apk`（含本地漫画推理引擎的漫画增强版，191.82 MB）。
   首次进入备份中心：我的 → 备份与恢复 → 备份中心 → 编辑配置。
 - **旧版用户**：使用相同签名构建/重签后可覆盖安装；原有书架、书源、设置与云端旧备份都按原格式
   保留/可恢复。不同签名的 APK 需先卸载旧版（卸载前请在应用内完成本地或 WebDAV 备份）。
@@ -221,25 +239,27 @@ Release（R8 + 资源压缩 + 本地签名）构建示例：
 
 见 [VERIFICATION.md](VERIFICATION.md)。核心结果包括：
 
-- `:app:compileAppCoreDebugKotlin` 成功；
-- 158 个定向单测（WebDAV、备份中心、手表、WebView/API 29、关于页品牌、截图）**0 失败**；
+- **3.27.4**：16 个定向测试类、119 tests **0 失败**（WebDAV / 备份中心 / 手表 / 阅读布局 / 进度门 / 恢复配置规整）；
+- 历史 3.27.3：158 个定向单测（WebDAV、备份中心、手表、WebView/API 29、关于页品牌、截图）0 失败；
 - API 29 模拟器上旧的 `backup2024-05-01.zip` 通过真实 `Restore` 入口恢复；
 - 圆屏和方屏 Wear OS 模拟器桌面 / 布局实测；
-- `appCoreRelease` 与 `appComicRelease` 均 **BUILD SUCCESSFUL**，`lintVitalRelease` 两包均无 error/warning，
-  签名验证通过（v2/v3），`versionCode = 32703`、`versionName = 3.27.3`；
+- `appCoreRelease` 与 `appComicRelease` 3.27.4 均 **BUILD SUCCESSFUL**，`lintVitalRelease` 两包均无 error/warning，
+  签名验证通过（v2/v3），`versionCode = 32704`、`versionName = 3.27.4`；
 - 3.27.3 `appCoreRelease`（R8 universal）在 Wear OS 5.1 **466×466 @320dpi（与华为真机同分辨率/密度）**
   模拟器安装：从旧入口进入一次后 MainActivity 自动恢复；启动完整主界面、五项纯图标导航、
   Search / More menu 均在圆内；「我 → 备份与恢复 → Backup Center」可进入、可滚动并点
   `Set up WebDAV`；无崩溃。截图 `wear-full-main.png` / `wear-full-me.png` /
   `wear-full-backup-config.png` / `wear-full-backup-center.png`。
-- **华为 GLL-AL00 真机 3.27.3 已实测**：临时禁用系统 `com.android.packageinstaller` 后
-  `adb install -r` 成功（随后恢复启用）；完整主界面、五项导航、我的页快捷入口、备份中心正常；
-  **真实云端备份恢复成功**（修复服务器根地址/备份目录后出现 2 个版本，恢复最新 6.1 MB 备份，
-  书架出现恢复后的书籍与未读角标）。真机截图 `wear-real-main.png` / `wear-real-me.png` /
-  `wear-real-backup-config.png` / `wear-real-backup-center.png`。3.27.3 未在 Android 10 模拟器
-  重跑 About（3.27.2 已验证），comic release 未做运行时回归；
+- **华为 GLL-AL00 真机 3.27.4 已实测**：临时禁用系统 `com.android.packageinstaller` 后
+  `adb install -r` 成功（随后恢复启用）；完整主界面、书架与阅读正常；阅读页正文留出圆屏安全边距、
+  页脚改为居中 `133/154`、页眉隐藏；表端专用紧凑阅读菜单与设置页全部控件位于圆内，字号 `+`/`−`
+  实测 15→16→15，返回/关闭正常。**3.27.3 时真机已完成真实云端备份恢复**（2 个版本，最新 6.1 MB，
+  书架/未读角标恢复）；3.27.4 恢复时改为保留本机 WebDAV 连接配置，避免覆盖表端密码。
+  **当前真机 WebDAV 因 3.27.3 恢复覆盖了密码而返回 401，需在表上重新输入一次密码；本轮未重新
+  测量真实云端上传/恢复耗时。** 3.27.4 未在 Android 10 模拟器重跑 About（3.27.2 已验证），
+  comic release 未做运行时回归；
 - core / comic 的 universal release APK 分别 29.17 MB / 191.82 MB，SHA-256 记录在
-  `dist/SHA256SUMS-3.27.3.txt`。
+  `dist/SHA256SUMS-3.27.4.txt`。
 
 ## 已知边界与未验证项
 
@@ -252,15 +272,23 @@ Release（R8 + 资源压缩 + 本地签名）构建示例：
   HttpServer 模拟覆盖。
 - 上传是页面作用域（离开备份中心/手表上传页会取消上传）；不做后台断点续传。
 - Watch 应用与手机应用不自动同步 WebDAV 凭据；需要表内配置或旧备份恢复。
+- 3.27.4 表端停用启动自动更新检查 / WebDAV 自动同步 / 书架自动刷新 / 自动备份与 Web 服务自启；
+  备份、更新与刷新仍需在界面手动触发。表端恢复手机备份时保留本机 WebDAV 连接配置，不再覆盖表端
+  地址/目录/账号/密码。
+- **当前真机遗留**：3.27.3 恢复手机备份后表端 WebDAV 返回 401（判断为旧版恢复覆盖了表端已保存密码；
+  详见 `VERIFICATION.md` §4.7）。请在表上 `备份与恢复 → 备份中心 → 编辑配置` 重新输入一次密码；
+  3.27.4 起后续恢复不会再覆盖。
 - 真机 TalkBack、不同字体缩放/系统语言下的手表 IME 行为未人工实测。
-- core release APK 已在 Wear OS 5.1 466×466 @320dpi 模拟器完成 3.27.3 完整主界面 / 导航 /
-  「我的」快捷入口 / 备份中心冒烟，并在 **华为 GLL-AL00 真机**完成 3.27.3 安装、完整主界面与
-  **真实云端备份恢复**；真机 release 上的上传动作、方屏 3.27.3 release 运行与 comic release
-  运行时未另行回归；3.27.3 未在 Android 10 模拟器重跑 About（3.27.2 已验证）。
+- core release APK 已在 **华为 GLL-AL00 真机**完成 3.27.4 安装、完整主界面与阅读圆屏修复验证；
+  3.27.3 时已完成真实云端备份恢复。3.27.4 的 WebDAV 恢复耗时优化（64KB 缓冲 + 进度合并）由单测/
+  协议测试覆盖，**因当前表端 401 待重输密码，未做 3.27.4 真机云端计时**；真机 release 上传动作、
+  方屏 3.27.4 release 运行与 comic release 运行时未另行回归；3.27.4 未在 Android 10 模拟器
+  重跑 About（3.27.2 已验证）。
 - **华为 GLL-AL00 真机（Android 10，466×466@320dpi，233dp 圆屏）安装注意**：标准 `adb install`
   会被系统 PackageInstaller 拒绝（`try to install in watch, not allow install unknown apps`）。
   本轮按用户方法临时 `pm disable-user --user 0 com.android.packageinstaller` 后安装成功，随后
-  `pm enable --user 0 com.android.packageinstaller` 恢复；然后正常启动 3.27.3 并完成云端恢复。
+  `pm enable --user 0 com.android.packageinstaller` 恢复；3.27.3 时已正常启动并完成云端恢复，
+  3.27.4 已用同一方式升级并验证阅读界面。
   该方式是否适用于其他华为手表未验证；恢复后的书架与含服务器/账号值的截图不公开。
 - 旧 **Watch Backup** 把子文件夹拼在 URL 中，而完整版 Backup Center 的「备份目录」是独立字段
   （默认 `/legado`）。真机上已按此在 `编辑配置` 把服务器地址改为根地址、备份目录改为手机截图里的
@@ -271,5 +299,6 @@ Release（R8 + 资源压缩 + 本地签名）构建示例：
   （约 5 分钟，重试会延长锁定）；锁定期后仍 404 属 OpenList 已知服务端问题
   [#2527](https://github.com/OpenListTeam/OpenList/issues/2527)：非根 `base_path` 用户的 WebDAV
   `/dav/` 在认证通过后返回 404。因此未在该站点完成上传；详情见 `VERIFICATION.md` §4.5。
-- 未跑仓库全量 lint（`lintAppCoreDebug`/`lintAppComicDebug`）或全部既有单测；本轮为 23 个测试类 158 个定向测试 +
-  `lintVitalRelease`。Comic 变体未单独跑新功能单测（新增代码在共享 main 源集，core 已覆盖）。
+- 未跑仓库全量 lint（`lintAppCoreDebug`/`lintAppComicDebug`）或全部既有单测；本轮为 16 个测试类
+  119 个定向测试（WebDAV / 备份中心 / 手表 / 阅读布局 / 进度门 / 恢复配置规整）+ `lintVitalRelease`。
+  Comic 变体未单独跑新功能单测（新增代码在共享 main 源集，core 已覆盖）。

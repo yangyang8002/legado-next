@@ -81,6 +81,7 @@ import io.legado.app.feature.reader.core.model.readerBackgroundAlpha
 import io.legado.app.feature.reader.core.transition.ReaderPageTurnSpeed
 import io.legado.app.feature.reader.core.transition.ReaderTransitionMode
 import io.legado.app.feature.reader.platform.ReaderPerfTrace
+import io.legado.app.feature.watch.WatchLauncherController
 import io.legado.app.help.IntentHelp
 import io.legado.app.help.config.ReadStyleResolver.ReadStyleMode
 import io.legado.app.help.config.resolveReadStyleMode
@@ -193,17 +194,23 @@ fun ReadBookRouteScreen(
     val readerBackground = readerRenderState.background
     val localDensity = LocalDensity.current
     val density = localDensity.density
+    val context = LocalContext.current
+    val isWatchDevice = remember(context) { WatchLauncherController.isWatchDevice(context) }
     // 正文避让是配置驱动的（ReaderContentAvoidancePolicy，对照原版 PageView 占位 View）：
     // 菜单开关翻转系统栏可见性时，本 padding 保持恒定，正文不随 overlay 重排。
     val readerSystemBarInsets = rememberReaderSystemBarInsets()
-    val readerContentPadding = ReaderContentAvoidancePolicy.padding(
+    val baseReaderContentPadding = ReaderContentAvoidancePolicy.padding(
         insets = readerSystemBarInsets,
         hideStatusBar = readPreferences.hideStatusBar,
         hideNavigationBar = readPreferences.hideNavigationBar,
         paddingDisplayCutouts = readPreferences.paddingDisplayCutouts,
         inMultiWindow = controller.isInMultiWindowModeCompat,
     )
-    val context = LocalContext.current
+    val readerContentPadding = if (isWatchDevice) {
+        WatchReaderLayout.safePadding(baseReaderContentPadding, density)
+    } else {
+        baseReaderContentPadding
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     val appUiConfiguration = LocalAppUiConfiguration.current
     val isDarkTheme = appUiConfiguration.isDarkTheme
@@ -227,7 +234,7 @@ fun ReadBookRouteScreen(
     } else null
     val selectionMenuState = controller.textMenuState.collectAsStateWithLifecycle()
     val menuHazeState = remember { HazeState() }
-    val useMenuHazeSource = !isEInkMode && (state.menuConfig.readMenuTopBarBlurMode == ReadMenuBlurMode.Haze ||
+    val useMenuHazeSource = !isWatchDevice && !isEInkMode && (state.menuConfig.readMenuTopBarBlurMode == ReadMenuBlurMode.Haze ||
             state.menuConfig.readMenuBottomBarBlurMode == ReadMenuBlurMode.Haze ||
             (
                     !state.menuConfig.readMenuFloatingBottomBar &&
@@ -699,7 +706,12 @@ fun ReadBookRouteScreen(
             // 一律让出根层，否则每个翻页帧都要重画一次未压缩的全屏背景位图；画布不可见
             // （首个可读页之前、退出之后）仍由根层兜底。
             val readerCanvasVisible = hasReadablePage
-            val readerTransitionMode = ReaderTransitionMode.fromPageAnim(controller.pageAnim)
+            val configuredTransitionMode = ReaderTransitionMode.fromPageAnim(controller.pageAnim)
+            val readerTransitionMode = if (isWatchDevice) {
+                WatchReaderLayout.lightweightTransitionMode(configuredTransitionMode)
+            } else {
+                configuredTransitionMode
+            }
             if (!readerCanvasVisible) {
                 // 归因用：成对 marker 夹住子树，其间隔即该子树的组合耗时（都在
                 // `Compose:recompose` 之内）。子系统不用 tracing 时 marker 是空操作。
@@ -745,7 +757,9 @@ fun ReadBookRouteScreen(
                             Modifier
                         }
                     )
-                    .layerBackdrop(menuBackdrop)
+                    .then(
+                        if (isWatchDevice) Modifier else Modifier.layerBackdrop(menuBackdrop)
+                    )
                     .then(
                         if (selectionBackdrop != null) {
                             with(selectionBackdrop) { Modifier.recordReaderWhileSelecting(selectionMenuState) }
@@ -847,28 +861,37 @@ fun ReadBookRouteScreen(
             preferences = readPreferences,
             isDarkTheme = isDarkTheme,
         ) {
-            ReadBookMenuBar(
-                state = state,
-                preferences = readPreferences,
-                eyeProtectionActive = eyeProtectionActive,
-                onIntent = { intent ->
-                    if (intent !is ReadBookIntent.SkipToPage ||
-                        !controller.seekComposeChapterPage(intent.pageIndex)
-                    ) {
-                        viewModel.onIntent(intent)
-                    }
-                },
-                onBrightnessPreview = host::previewBrightness,
-                backdrop = menuBackdrop,
-                hazeState = if (useMenuHazeSource) menuHazeState else null,
-                seekState = viewModel.seekState,
-            )
+            if (isWatchDevice) {
+                WatchReadBookMenu(
+                    state = state,
+                    onIntent = viewModel::onIntent,
+                )
+            } else {
+                ReadBookMenuBar(
+                    state = state,
+                    preferences = readPreferences,
+                    eyeProtectionActive = eyeProtectionActive,
+                    onIntent = { intent ->
+                        if (intent !is ReadBookIntent.SkipToPage ||
+                            !controller.seekComposeChapterPage(intent.pageIndex)
+                        ) {
+                            viewModel.onIntent(intent)
+                        }
+                    },
+                    onBrightnessPreview = host::previewBrightness,
+                    backdrop = menuBackdrop,
+                    hazeState = if (useMenuHazeSource) menuHazeState else null,
+                    seekState = viewModel.seekState,
+                )
+            }
             ReadBookSearchBar(state = state, onIntent = viewModel::onIntent)
-            ReadBookFloatingActionBar(
-                state = state,
-                onIntent = viewModel::onIntent,
-                seekState = viewModel.seekState,
-            )
+            if (!isWatchDevice) {
+                ReadBookFloatingActionBar(
+                    state = state,
+                    onIntent = viewModel::onIntent,
+                    seekState = viewModel.seekState,
+                )
+            }
             AnimatedVisibility(
                 visible = state.translationStatus == TranslationChapterStatus.Thinking,
                 enter = fadeIn(tween(180)) + scaleIn(tween(220), initialScale = 0.88f),

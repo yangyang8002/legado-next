@@ -199,7 +199,7 @@ class WebDavProtocolTest {
 
     @Test
     fun `downloadTo reports real download byte progress`() {
-        val payload = ByteArray(30_000) { (it % 200).toByte() }
+        val payload = ByteArray(200_000) { (it % 200).toByte() }
         server.handler = { exchange, _ ->
             exchange.responseHeaders.set("Content-Type", "application/zip")
             exchange.sendResponseHeaders(200, payload.size.toLong())

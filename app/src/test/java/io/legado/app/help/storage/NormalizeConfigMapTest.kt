@@ -36,7 +36,36 @@ class NormalizeConfigMapTest {
         keyIsNotIgnore: (String) -> Boolean = { true },
         decryptWebDavPassword: (String) -> String? = { null },
         hasLocalWebDavPassword: Boolean = false,
-    ) = normalizeConfigMap(map, keyIsNotIgnore, decryptWebDavPassword, hasLocalWebDavPassword)
+        preserveWebDavConfig: Boolean = false,
+    ) = normalizeConfigMap(
+        map,
+        keyIsNotIgnore,
+        decryptWebDavPassword,
+        hasLocalWebDavPassword,
+        preserveWebDavConfig,
+    )
+
+    @Test
+    fun `表端恢复保留本机 WebDAV 连接配置`() {
+        val result = normalize(
+            mapOf(
+                PreferKey.webDavUrl to "https://dav.example.com/dav",
+                PreferKey.webDavAccount to "backup",
+                PreferKey.webDavPassword to "encrypted",
+                PreferKey.webDavDir to "beifen",
+                PreferKey.webDavDeviceName to "phone",
+                PreferKey.autoCheckNewBackup to false,
+            ),
+            decryptWebDavPassword = { "phone-password" },
+            preserveWebDavConfig = true,
+        )
+        assertFalse(result.containsKey(PreferKey.webDavUrl))
+        assertFalse(result.containsKey(PreferKey.webDavAccount))
+        assertFalse(result.containsKey(PreferKey.webDavPassword))
+        assertFalse(result.containsKey(PreferKey.webDavDir))
+        assertFalse(result.containsKey(PreferKey.webDavDeviceName))
+        assertEquals(false, result[PreferKey.autoCheckNewBackup])
+    }
 
     @Test
     fun `基础类型原样保留且跳过 null`() {

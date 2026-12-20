@@ -20,8 +20,10 @@ import io.legado.app.feature.reader.core.model.ReaderTipValueType
 import io.legado.app.feature.reader.core.model.ReaderTipVisual
 import io.legado.app.feature.reader.core.model.resolveReaderTipColor
 import io.legado.app.feature.reader.platform.ReaderAndroidPaintFactory
+import io.legado.app.feature.watch.WatchLauncherController
 import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.model.ReadBook
+import io.legado.app.ui.book.read.WatchReaderLayout
 import io.legado.app.utils.dpToPx
 import io.legado.app.utils.spToPx
 import org.koin.core.component.KoinComponent
@@ -113,6 +115,7 @@ object LegacyReaderPageDecorationFactory : KoinComponent {
         contentPaddingBottomPx: Int = 0,
     ): ReaderPageDecoration {
         val settings = readSettings.currentSettings
+        val isWatchDevice = WatchLauncherController.isWatchDevice(appCtx)
         val wholeBook = ReadBook.getWholeBookPageState(page.id.chapterIndex, page.id.pageIndex)
         val context = ReaderTipValueContext(
             bookName = ReadBook.book?.name.orEmpty(),
@@ -178,7 +181,9 @@ object LegacyReaderPageDecorationFactory : KoinComponent {
                     ?.let { File(it).let { file -> "${file.lastModified()}:${file.length()}" } }.orEmpty(),
             ),
             header = ReaderTipRow(
-                visible = headerVisible(),
+                // 圆屏顶部可用宽度很窄，手机配置的整行页眉会被两侧圆弧裁切；表端不画页眉，
+                // 保留正文安全区，避免出现半截状态栏/章节名。
+                visible = !isWatchDevice && headerVisible(),
                 tips = tips(
                     context,
                     ReadBookConfig.tipHeaderLeft to ReadBookConfig.customTipHeaderLeft,
@@ -202,12 +207,27 @@ object LegacyReaderPageDecorationFactory : KoinComponent {
             ),
             footer = ReaderTipRow(
                 visible = footerVisible(),
-                tips = tips(
-                    context,
-                    ReadBookConfig.tipFooterLeft to ReadBookConfig.customTipFooterLeft,
-                    ReadBookConfig.tipFooterMiddle to ReadBookConfig.customTipFooterMiddle,
-                    ReadBookConfig.tipFooterRight to ReadBookConfig.customTipFooterRight,
-                ),
+                tips = if (isWatchDevice) {
+                    val label = WatchReaderLayout.footerLabel(
+                        pageIndex = page.id.pageIndex,
+                        chapterPageCount = chapterPageCount,
+                    )
+                    if (label.isEmpty()) emptyList() else listOf(
+                        ReaderPageTip(
+                            text = label,
+                            alignment = ReaderTipAlignment.CENTER,
+                            visual = ReaderTipVisual.TEXT,
+                            batteryPercent = batteryPercent,
+                        )
+                    )
+                } else {
+                    tips(
+                        context,
+                        ReadBookConfig.tipFooterLeft to ReadBookConfig.customTipFooterLeft,
+                        ReadBookConfig.tipFooterMiddle to ReadBookConfig.customTipFooterMiddle,
+                        ReadBookConfig.tipFooterRight to ReadBookConfig.customTipFooterRight,
+                    )
+                },
                 colorArgb = resolveReaderTipColor(
                     ReadBookConfig.resolvedTipFooterColor,
                     ReadBookConfig.textColor,

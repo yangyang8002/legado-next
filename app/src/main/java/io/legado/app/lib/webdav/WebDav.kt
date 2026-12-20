@@ -64,7 +64,8 @@ open class WebDav(
 
         private const val MAX_RETRY_DELAY_MILLIS = 10_000L
         private const val MAX_RETRY_AFTER_MILLIS = 30_000L
-        private const val PROGRESS_BUFFER_SIZE = 8192
+        /** 大块读取减少小屏/低性能设备上的读写与进度回调次数；UI 端另有 WebDavProgressEmissionGate。 */
+        private const val PROGRESS_BUFFER_SIZE = 64 * 1024
         private val XML_MEDIA_TYPE = "application/xml; charset=utf-8".toMediaType()
         private const val DEFAULT_CONTENT_TYPE = "application/octet-stream"
 

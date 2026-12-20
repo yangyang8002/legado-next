@@ -33,6 +33,7 @@ import io.legado.app.data.entities.SearchKeyword
 import io.legado.app.data.entities.Server
 import io.legado.app.data.entities.TagGroupRule
 import io.legado.app.data.entities.TxtTocRule
+import io.legado.app.feature.watch.WatchLauncherController
 import io.legado.app.data.entities.readRecord.ReadRecord
 import io.legado.app.data.entities.readRecord.ReadRecordDetail
 import io.legado.app.data.entities.readRecord.ReadRecordIdentity
@@ -615,6 +616,7 @@ object Restore : KoinComponent {
             decryptWebDavPassword = { runCatching { aes.decryptStr(it) }.getOrNull() },
             hasLocalWebDavPassword = !appCtx.getPrefString(PreferKey.webDavPassword)
                 .isNullOrBlank(),
+            preserveWebDavConfig = WatchLauncherController.isWatchDevice(appCtx),
         )
         // 经快照层批量恢复：立即对读侧生效（onRestoreFinish 的读取不再依赖回灌时机），单次原子 edit 落盘
         AppConfigStore.putAll(finalMap)

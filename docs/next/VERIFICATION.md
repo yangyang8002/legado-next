@@ -1,7 +1,11 @@
-# Legado Next 3.27.3 验证记录
+# Legado Next 3.27.3–3.27.4 验证记录
 
-记录日期：2026-12-18（Asia/Shanghai）。所有结果来自本机实际执行；未执行或仅由开发阶段离线脚本验证的项目
+记录日期：2026-12-18（3.27.3）；**3.27.4 增补：2026-12-20（Asia/Shanghai）**。所有结果来自本机实际执行；未执行或仅由开发阶段离线脚本验证的项目
 会单独标明，不混入“已通过”。
+
+> 3.27.4 增补：手表专属性能/温控优化、备份恢复降频与阅读圆屏修复，详见 **§4.7**；3.27.4 定向单测
+> **16 个测试类、119 tests、0 failures、0 skipped**；**§6 为 3.27.4 交付记录**；§2–§4.6 保留 3.27.3
+> 及之前的验证记录。
 
 ## 1. 环境
 
@@ -273,6 +277,75 @@ Wear 模拟器经 `10.0.2.2:8123` 访问；在 **192dp 圆屏** 的 `WatchUpload
   `lintVitalRelease`。**3.27.3 已在华为 GLL-AL00 真机安装运行，真实云端备份恢复成功；
   comic release 运行时未回归；全量既有单测/全量 lint 未跑。**
 
+### 4.7 手表专属性能/温控与阅读圆屏修复（3.27.4）
+
+用户反馈 3.27.3 在华为 GLL-AL00 真机上「很卡、很烫，备份恢复慢，阅读界面 UI 有故障」。本轮先复现阅读
+问题，再针对表端做轻量化与后台减负。
+
+**真机复现（3.27.3，华为 GLL-AL00，466×466 @320dpi）**
+
+- 阅读页底部页脚落在底部圆弧外：只露出被左右裁切的书名残片与不完整页码（`…95/11…`）；
+  正文左右边距也贴近圆弧。
+- 阅读菜单顶栏 5 个按钮（返回/离线缓存/刷新章节/换源/更多操作）位于 y=0..60 的最顶部，左右两端落在
+  圆屏之外不可用；标题/章节行左右被裁切；底栏 `全文搜索 / 自动翻页 / 目录 / 朗读 / 设置` 两端同样被裁；
+  进入「设置」后 `全局 / 菜单 / 信息 / 更多` 也左右裁切。截图带用户阅读内容，仅留本地
+  `app/build/outputs/next-screenshots/real-3273-reader-*.png`，不公开。
+- 复现期间手表在无线充电（100%，`dumpsys battery temperature=420` 即 42°C），`top` 显示 App 空闲时
+  自身不在高 CPU 列表；用户体感的卡/热来自滚动、菜单模糊/blur 采样、自动后台任务与恢复 UI 高频重组叠加，
+  本轮未做温升曲线/帧率仪器测量，不给出量化温降结论。
+
+**3.27.4 改动（手机端外观/行为不变）**
+
+- 表端轻量渲染：`AppScaffold` 在表端关闭 Haze 采样、原生模糊、液态玻璃与相关 backdrop；`MainScreen`
+  关闭液态玻璃 backdrop；`ReadBookRouteScreen` 表端停用阅读菜单 haze/backdrop 层；阅读仿真/卷页/视差
+  翻页在表端降级为轻量 COVER，保留 SLIDE/FADE/SCROLL/NONE。
+- 表端后台减负：`MainActivity` 表端不执行启动自动更新检查、`upVersion` 网络日志拉取、`backupSync`、
+  书架 `upAllBookToc` 自动刷新、WebService 自启与整屏封面预热；`Backup.autoBack` 表端直接返回
+  （阅读 onPause / Activity onDestroy 不再自动打包上传），手动备份/手动更新入口保留；手机端不变。
+- 备份/恢复：`WebDav.PROGRESS_BUFFER_SIZE` 8KB→64KB；新增 `WebDavProgressEmissionGate`，按阶段变化、
+  attempt 变化、total 首次已知、首字节、约每 1% 与完成态合并进度（BackupCenter 上传/恢复与 WatchUpload
+  均接入），跨线程回调用 `@Synchronized`，真实字节进度仍完整可测；高频率 8KB 更新不再逐次重组整页。
+- 阅读圆屏修复：`ReaderContentAvoidancePolicy` 结果在表端经 `WatchReaderLayout.safePadding` 增加
+  12dp 左右、6dp 顶、24dp 底安全边距；`LegacyReaderPageDecorationFactory` 表端隐藏页眉，页脚改为
+  居中页码 `当前页/本章页数`；新增 `WatchReadBookMenu`（232dp 居中卡片）：主菜单 目录/书签/主题/
+  上一章/下一章/设置，设置页 字号 ±、行距 ±、主题切换、返回；`ReadBookRouteScreen` 表端改走该菜单，
+  手机仍走原 `ReadBookMenuBar`。
+- 恢复保护：`Restore`/`RestoreConfigNormalizer` 表端恢复时跳过 WebDAV URL/账号/密码/目录/设备名
+  五个键，保留本机连接设置；手机端行为不变。
+
+**真机验证（3.27.4 core release，Wear OS/Harmony 风格系统，Android 10）**
+
+- 构建与安装：`appCoreRelease` 3.27.4（`versionCode 32704`）经 `pm disable-user --user 0
+  com.android.packageinstaller` → `adb install -r` → `pm enable` 成功；启动 MainActivity 进入书架。
+- 阅读页（真机 `opt-3274-reader-page.png`，含用户阅读内容，仅留本地不公开）：正文首行位于安全区，
+  左右/顶部均退出圆弧，
+  底部居中显示 `133/154`，页眉不再出现；未崩溃。
+- 阅读菜单（真机 `opt-3274-reader-menu.png`，含用户书名/章节名，仅留本地不公开）：232dp 卡片完整
+  位于圆内；UI 树：书名行 `[74,122][275,158]`、章节名行 `[74,158][311,194]`、关闭
+  `[352,144][382,174]`、`目录 [109,231][142,267]`、`书签 [217,231][250,267]`、
+  `主题模式 [290,231][392,267]`（重建后短标签）、`上一章 [101,306][150,342]`、`下一章 [209,306][258,342]`、
+  `设置 [325,306][358,342]`，全部在圆内。设置页首行 `返回 [85,121][115,151]`、标题 `[125,118][331,154]`、
+  关闭 `[352,121][382,151]`、`字号 ±`、`行距 ±` 与底部按钮均完整可点（`opt-3274-reader-settings.png`）。
+  真机点 `+`：字号 15→16；点 `−`：16→15；点返回回到主菜单；点关闭退出菜单，均正常。
+- 后台任务：3.27.4 启动并进入阅读后 `logcat` 未再出现 3.27.3 启动时反复的 WebDAV 自动初始化/自动同步；
+  `top` 空闲时 App 不在高 CPU 列表；电池仍在无线充电，温度 42°C（与测试前相同，未据此宣称温降）。
+- **当前遗留：WebDAV 401**。3.27.3 真机恢复手机备份后，进程重启再进备份中心出现 `连接失败 /
+  WebDav 应用验证失败`（401）；服务器根地址、账号、目录均正确，判断是恢复手机备份时把表端已保存的
+  WebDAV 密码覆盖成了跨设备不可用/不一致的凭据（3.27.3 恢复前表端可正常连接并成功恢复）。3.27.4 已
+  改为表端恢复保留本机 WebDAV 连接配置，后续恢复不会再覆盖；但本次 3.27.3 恢复已被覆盖的密码无法自动
+  还原，需要用户在表上 `备份与恢复 → 备份中心 → 编辑配置` 重新输入一次密码（账号/地址/目录不动）。
+  因此本轮**未能重新做真实云端上传/恢复耗时对比**；3.27.4 的 64KB 缓冲与进度合并由单测、协议测试与
+  真机 UI 交互验证，等密码恢复后可实测计时。
+
+**3.27.4 测试**
+
+- 定向单测 **16 个测试类、119 tests、0 failures、0 skipped**（WebDAV / 备份中心 / 手表 / 阅读布局 /
+  进度门 / 恢复配置规整）。新增 `WatchReaderLayoutTest` 4 例、`WebDavProgressEmissionGateTest` 4 例、
+  `NormalizeConfigMapTest` 新增 1 例（表端保留 WebDAV 连接）；`WebDavProtocolTest` 下载进度用例的
+  payload 从 30,000 字节改为 200,000 字节以适配 64KB 缓冲并继续断言中间进度。未跑全量既有单测/全量 lint；
+  release 仅 `lintVitalRelease`。**3.27.4 真机阅读页/菜单/设置交互已验证；真实云端备份恢复计时因 401 留待
+  重新输入密码后验证；comic release 运行时未回归。**
+
 ## 5. 视觉验收
 
 - 截图由 `NextUiScreenshotTest`（Robolectric 真实 Compose 渲染，`zh-rCN`）生成并人工检查：
@@ -295,84 +368,69 @@ Wear 模拟器经 `10.0.2.2:8123` 访问；在 **192dp 圆屏** 的 `WatchUpload
 **不是上游/官方签名**。首次安装本包需与旧签名版本二选一（或先用同一签名重签旧版）；包名仍为
 `io.legato.kazusa`。
 
-> **3.27.3（当前交付）**：3.27.0、3.27.1、3.27.2 的 GitHub Release 与 assets 保留；3.27.3 开放手表端
-> 完整手机功能（完整主界面 + Watch Backup 双入口）、小圆屏紧凑导航/顶栏安全边距/240dpi 缩放、
-> 表端跳过 Welcome、我的页备份快捷入口，并修复更新弹窗 detach 崩溃。同签名、`versionCode = 32703`。
+> **3.27.4（当前交付）**：3.27.0–3.27.3 的 GitHub Release 与 assets 保留；3.27.4 为手表专属性能/
+> 温控优化、备份恢复降频、表端恢复保留 WebDAV 连接配置与阅读圆屏 UI 修复。同签名、
+> `versionCode = 32704`、`versionName = 3.27.4`。
 
-### 6.1 core（`appCoreRelease`，3.27.3）
+### 6.1 core（`appCoreRelease`，3.27.4）
 
-- 构建：`:app:compileAppCoreReleaseKotlin` → **BUILD SUCCESSFUL in 2m 36s**；结束 Kotlin daemon 后
-  `:app:assembleAppCoreRelease`（`-Pandroid.r8.maxWorkers=2 --max-workers=2`，
-  `-Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8"`）→
-  **BUILD SUCCESSFUL in 6m 49s**；`minifyAppCoreReleaseWithR8`、`lintVitalAppCoreRelease`、
-  `packageAppCoreRelease` 均成功。
-- `lintVitalReportAppCoreRelease`：**Lint found no errors or warnings**（release lintVital，不是全量
-  `lintAppCoreDebug`；仓库既有 baseline 未命中提示）。
-- 交付 APK：`dist/legado-next-3.27.3-core-universal-release.apk`，**29.17 MB**（30,588,305 bytes）；
-  `SHA-256 = 3D738D474BB4B20C235676C08A4BFD2C1B8B0833E07CF2CE30182D61CC278CFC`。
-- `aapt dump badging`：`package io.legato.kazusa`、`versionCode 32703`、`versionName 3.27.3`、
+- 构建：`:app:assembleAppCoreRelease`（JDK 21、`-Pandroid.r8.maxWorkers=2 --max-workers=2`、
+  `-Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8"`、
+  同签名参数、`--no-configuration-cache`）。
+  - 首次完整构建（含阅读 UI 与性能优化）：**BUILD SUCCESSFUL in 8m 14s**；
+  - 补入「表端恢复保留 WebDAV 配置」与主题短标签后的增量构建：**BUILD SUCCESSFUL in 6m 59s**；
+  - `minifyAppCoreReleaseWithR8`、`lintVitalAnalyzeAppCoreRelease`、`packageAppCoreRelease` 均成功；
+    lintVital 报告：**No issues found.**（不是全量 lint）。
+- 交付 APK：`dist/legado-next-3.27.4-core-universal-release.apk`，**29.17 MB**（30,588,768 bytes）；
+  `SHA-256 = 8948A67C7298009DDB34392EA1AFCC62C5E34C7E387E9709A3E01A249345D9BA`。
+- `aapt dump badging`：`package io.legato.kazusa`、`versionCode 32704`、`versionName 3.27.4`、
   `application-label 'Legado Next'`、`sdkVersion 26`、`targetSdkVersion 37`；universal 含
   arm64-v8a / armeabi-v7a / x86 / x86_64。
-- `apksigner verify --verbose --print-certs`：**Verifies**，v2/v3 均 true；证书 SHA-256
-  `73886a0b3212c5ff61f91d134abe4ff624634e20f6b7b6d624572c78282a7f65`（与 3.27.0–3.27.2 同证书）。
-- **R8 release 运行回归（core 3.27.3，Wear OS 5.1 模拟器 466×466 @320dpi）**：
-  - 安装 `dist/legado-next-3.27.3-core-universal-release.apk` 覆盖旧组件状态（旧 3.27.2 状态的
-    MainActivity 曾被禁用）；经旧 Watch Backup 入口触发新的 `promoteWatchLauncher` 后，
-    `am start -n io.legato.kazusa/io.legado.app.ui.main.MainActivity` 成功进入完整主界面，
-    未跳转上传页、无崩溃。全新安装时 MainActivity 默认启用。
-  - 主界面 466px UI 树：`Bookshelf [48,96][235,150]`、`全部 [36,189][80,219]`、
-    `Search [268,33][298,63]`、`More menu [331,30][367,66]`、底栏 `Home [113,373][155,445]` /
-    `Bookshelf [155,373][197,445]` / `Discovery [197,373][239,445]` /
-    `RSS Feeds [239,373][281,445]` / `Me [281,373][353,445]` —— 全部位于 466 圆内可点。
-  - `Me` 页 466px UI 树：`Backup and Restore [102,270][323,306]`、`Settings [102,357][195,379]`；
-    点击进入 `Backup and Restore`：标题一行 `[24,96][397,150]`、`Backup Center [147,219][364,261]`、
-    `Back [96,33][126,63]`（在圆内）、`WebDAV settings [48,363][214,393]`；再点 `Backup Center`
-    进入：`Backup Center [24,96][295,150]`、`Back [96,33][126,63]`、
-    `WEBDAV · CLOUD BACKUP [147,216][374,240]`、`Backup Center [147,240][364,282]`、
-    `Not configured [101,318][219,342]`、`Connect your WebDAV cloud [57,372][409,466]`（可滚动）。
-    截图：`wear-full-main.png`、`wear-full-me.png`、`wear-full-backup-config.png`、
-    `wear-full-backup-center.png`。
-  - 3.27.3 **未在 Android 10 模拟器重跑 About**（3.27.2 core release 曾验证显示 `Legado Next / 3.27.2`
-    与作者/上游署名）；本轮不把 3.27.3 A10 About 列为已验证。
-- **华为 GLL-AL00 真机（3.27.3 core release，部署方式见 §4.6）**：`pm disable-user --user 0
-  com.android.packageinstaller` → `adb install -r` 成功 → `pm enable` 恢复；真机完整主界面、
-  「我的」快捷入口、备份中心都可操作；在 `编辑配置` 修正根地址与备份目录后云端显示 2 个版本，
-  恢复最新 `backup2026-12-19-1.zip`（6.1 MB）到 `恢复完成`，返回书架可见恢复出的书籍/分组/未读角标。
-  真机验证截图（不含用户数据）见 §4.6；恢复后的书架与含配置值截图仅留本地 `build/`。
+- `apksigner verify --print-certs`：**Verifies**，v2/v3 均 true；V3 证书 SHA-256
+  `73886a0b3212c5ff61f91d134abe4ff624634e20f6b7b6d624572c78282a7f65`（与 3.27.0–3.27.3 同证书）。
+- **华为 GLL-AL00 真机（Android 10 / API 29 / 466×466 @320dpi / armeabi-v7a）实测（3.27.4 core release）**：
+  - 安装：`pm disable-user --user 0 com.android.packageinstaller` → `adb install -r`（**Success**）→
+    `pm enable --user 0 com.android.packageinstaller`；`dumpsys package` 显示 `versionCode=32704`、
+    `versionName=3.27.4`；原 3.27.3 数据与恢复后的书架保留。
+  - 启动 MainActivity 进入书架；打开恢复的书进入阅读页（详见 §4.7）：正文四周退出圆弧、页脚居中
+    `133/154`、页眉隐藏；点中心打开 232dp 紧凑菜单；设置页字号 `+`/`−` 实测 15→16→15、返回/关闭均正常。
+  - 启动后 `logcat` 未再出现自动 WebDAV 初始化/自动同步；`top` 空闲时 App 不在高 CPU 列表；
+    电池仍在无线充电 100%、42°C（与前次相同，不宣称量化温降）。
+  - **WebDAV 401 遗留**：3.27.3 恢复手机备份后，进程重启再进备份中心返回 401（`WebDav 应用验证失败`）；
+    3.27.4 已改为表端恢复跳过 WebDAV 五个连接键，保留本机配置；但 3.27.3 已覆盖的密码需用户
+    在表上重新输入一次。因此 3.27.4 **未重测真实云端上传/恢复耗时**。
 - R8 mapping 位于 `app/build/outputs/mapping/appCoreRelease/`；分包输出在
   `app/build/outputs/apk/appCore/release/`。
 
-### 6.2 comic（`appComicRelease`，3.27.3）
+### 6.2 comic（`appComicRelease`，3.27.4）
 
-- 构建：`:app:compileAppComicReleaseKotlin` → **BUILD SUCCESSFUL in 2m 34s**；结束 Kotlin daemon 后
-  `:app:assembleAppComicRelease`（同签名参数、8GB heap、`--max-workers=2`）→
-  **BUILD SUCCESSFUL in 7m 26s**；`minifyAppComicReleaseWithR8`、
-  `lintVitalAnalyzeAppComicRelease`、`optimizeAppComicReleaseResources`、`packageAppComicRelease`
-  均完成；无 OOM。
+- 构建：`:app:assembleAppComicRelease`（同签名参数、8GB heap、`--max-workers=2`）→
+  **BUILD SUCCESSFUL in 7m 42s**；`minifyAppComicReleaseWithR8`、
+  `lintVitalAnalyzeAppComicRelease`、`optimizeAppComicReleaseResources`、`packageAppComicRelease` 均完成；
+  无 OOM。
 - `lintVitalReportAppComicRelease`：**Lint found no errors or warnings**（release lintVital，不是全量 lint）。
-- 交付 APK：`dist/legado-next-3.27.3-comic-universal-release.apk`，**191.82 MB**（201,143,004 bytes）；
-  `SHA-256 = A16D1C0C6A42D37A8F825020FC5AFD26ADDE6FE82F8C82E2479FF0AA8EB4BB80`。
-- `aapt dump badging`：`package io.legato.kazusa`、`versionCode 32703`、`versionName 3.27.3`、
+- 交付 APK：`dist/legado-next-3.27.4-comic-universal-release.apk`，**191.82 MB**（201,143,469 bytes）；
+  `SHA-256 = 3B022AC7398176E4D5FBA38E9EBA697DAEB5F67867CC5C327D423B31CF7B7BF0`。
+- `aapt dump badging`：`package io.legato.kazusa`、`versionCode 32704`、`versionName 3.27.4`、
   `application-label 'Legado Next'`、`minSdk 26`、`targetSdk 37`；universal 含
   arm64-v8a / armeabi-v7a / x86 / x86_64。
-- `apksigner verify --verbose`：**Verifies**，v2/v3 均 true；证书 SHA-256 与 core 完全一致
-  (`73886a0b3212c5ff61f91d134abe4ff624634e20f6b7b6d624572c78282a7f65`)。
-- 与 core 同一 `versionCode`、同一签名、同一 Release；`dist/SHA256SUMS-3.27.3.txt` 记录两包校验值。
-  **comic release 未安装到设备做运行时回归**（仅 core release 已做 466px 模拟器冒烟；comic 与 core 共享
-  全部新增代码，差异在既有漫画推理引擎）。
+- `apksigner verify --verbose`：**Verifies**，v2/v3 均 true；证书 SHA-256 与 core 完全一致。
+- 与 core 同一 `versionCode`、同一签名、同一 Release；`dist/SHA256SUMS-3.27.4.txt` 记录两包校验值。
+  **comic release 未安装到设备做运行时回归**（仅 core release 在真机验证；comic 与 core 共享全部新增
+  代码，差异在既有漫画推理引擎）。
 
 ### 6.3 交付文件
 
 | 文件 | 大小 | SHA-256 |
 | --- | ---: | --- |
-| `dist/legado-next-3.27.3-core-universal-release.apk` | 29.17 MB | `3d738d474bb4b20c235676c08a4bfd2c1b8b0833e07cf2ce30182d61cc278cfc` |
-| `dist/legado-next-3.27.3-comic-universal-release.apk` | 191.82 MB | `a16d1c0c6a42d37a8f825020fc5afd26adde6fe82f8c82e2479ff0aa8eb4bb80` |
-| `dist/SHA256SUMS-3.27.3.txt` | 3.27.3 校验清单 | — |
-| `dist/SHA256SUMS.txt` | 3.27.0 + 3.27.1 + 3.27.2 + 3.27.3 校验清单 | — |
+| `dist/legado-next-3.27.4-core-universal-release.apk` | 29.17 MB | `8948a67c7298009ddb34392ea1afcc62c5e34c7e387e9709a3e01a249345d9ba` |
+| `dist/legado-next-3.27.4-comic-universal-release.apk` | 191.82 MB | `3b022ac7398176e4d5fba38e9eba697daeb5f67867cc5c327d423b31cf7b7bf0` |
+| `dist/SHA256SUMS-3.27.4.txt` | 3.27.4 校验清单 | — |
+| `dist/SHA256SUMS.txt` | 3.27.0 + 3.27.1 + 3.27.2 + 3.27.3 + 3.27.4 校验清单 | — |
 
-两包均已 `apksigner verify`（v2/v3）通过；3.27.0–3.27.2 的 APK 保留作历史版本。
-**3.27.3 已在华为 GLL-AL00 真机安装运行（临时禁用 `com.android.packageinstaller` 后安装，
-随后恢复启用，见 §4.6），真实云端备份恢复成功；comic release 运行时与全量 lint/既有单测未跑。**
+两包均已 `apksigner verify`（v2/v3）通过；3.27.0–3.27.3 的 APK 保留作历史版本。
+**3.27.4 core 已在华为 GLL-AL00 真机安装运行并验证阅读圆屏修复；真实云端上传/恢复计时因表端
+401 待重输密码而留待后续；comic release 运行时与全量 lint/既有单测未跑。**
 
 ## 7. 作者、关于页与开源署名（第二轮反馈修复）
 

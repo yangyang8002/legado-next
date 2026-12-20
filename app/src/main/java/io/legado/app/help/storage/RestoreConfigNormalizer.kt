@@ -18,10 +18,14 @@ internal fun normalizeConfigMap(
     keyIsNotIgnore: (String) -> Boolean,
     decryptWebDavPassword: (String) -> String?,
     hasLocalWebDavPassword: Boolean,
+    preserveWebDavConfig: Boolean = false,
 ): Map<String, Any> {
     val finalMap = mutableMapOf<String, Any>()
     map.forEach { (key, value) ->
         if (!keyIsNotIgnore(key)) return@forEach
+        // 表端恢复手机备份时保留本机 WebDAV 连接：跨设备的加密密码/账号直接套用可能变成
+        // 无法解密的密文或错误凭据，导致恢复完成后连接 401；手动配置的地址/目录也保持不变。
+        if (preserveWebDavConfig && key in WATCH_PRESERVED_WEBDAV_KEYS) return@forEach
         if (key == PreferKey.showBrightnessView || key == PreferKey.brightnessVwPos) return@forEach
         when (key) {
             PreferKey.webDavPassword -> {
@@ -72,3 +76,11 @@ internal fun normalizeConfigMap(
     }
     return finalMap
 }
+
+private val WATCH_PRESERVED_WEBDAV_KEYS = setOf(
+    PreferKey.webDavUrl,
+    PreferKey.webDavAccount,
+    PreferKey.webDavPassword,
+    PreferKey.webDavDir,
+    PreferKey.webDavDeviceName,
+)

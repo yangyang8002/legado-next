@@ -13,6 +13,7 @@ import io.legado.app.domain.model.WebDavBackupStage
 import io.legado.app.domain.gateway.BackupSettingsGateway
 import io.legado.app.domain.gateway.ReadStyleGateway
 import io.legado.app.exception.NoStackTraceException
+import io.legado.app.feature.watch.WatchLauncherController
 import io.legado.app.help.AppWebDav
 import io.legado.app.help.DirectLinkUpload
 import io.legado.app.help.book.isLocal
@@ -127,6 +128,9 @@ object Backup {
     }
 
     fun autoBack(context: Context) {
+        // 手表是低功耗小屏设备：阅读暂停/退出时自动打包并上传整份备份会造成明显卡顿、
+        // 发热和流量；表端只保留用户在备份中心/Watch Backup 中手动发起的备份。
+        if (WatchLauncherController.isWatchDevice(context)) return
         if (shouldBackup()) {
             Coroutine.async {
                 BackupRestoreLock.withLock {

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.legado.app.R
 import io.legado.app.domain.gateway.BackupSettingsGateway
 import io.legado.app.domain.model.WebDavBackupProgress
+import io.legado.app.domain.model.WebDavProgressEmissionGate
 import io.legado.app.domain.model.WebDavConnectionState
 import io.legado.app.domain.model.WebDavRestoreProgress
 import io.legado.app.domain.usecase.WebDavBackupUseCase
@@ -240,6 +241,7 @@ class BackupCenterViewModel(
         if (state.isBusy) return
 
         val generation = ++uploadGeneration
+        val progressGate = WebDavProgressEmissionGate()
         _uiState.update {
             it.copy(
                 upload = BackupUploadUi(status = BackupUploadStatus.RUNNING),
@@ -250,6 +252,13 @@ class BackupCenterViewModel(
             try {
                 webDavBackupUseCase.backup { progress ->
                     if (uploadGeneration != generation) return@backup
+                    if (!progressGate.shouldEmit(
+                            stage = progress.stage,
+                            attempt = progress.attempt,
+                            processed = progress.bytesSent,
+                            total = progress.totalBytes,
+                        )
+                    ) return@backup
                     _uiState.update { current ->
                         if (!current.upload.isRunning) {
                             current
@@ -371,6 +380,7 @@ class BackupCenterViewModel(
 
     private fun startRestore(version: BackupVersionUi) {
         val generation = ++restoreGeneration
+        val progressGate = WebDavProgressEmissionGate()
         _uiState.update {
             it.copy(
                 restore = BackupRestoreUi(
@@ -384,6 +394,13 @@ class BackupCenterViewModel(
             try {
                 webDavBackupUseCase.restoreWithProgress(version.name) { progress ->
                     if (restoreGeneration != generation) return@restoreWithProgress
+                    if (!progressGate.shouldEmit(
+                            stage = progress.stage,
+                            attempt = 1,
+                            processed = progress.bytesReceived,
+                            total = progress.totalBytes,
+                        )
+                    ) return@restoreWithProgress
                     _uiState.update { current ->
                         if (!current.restore.isRunning) {
                             current

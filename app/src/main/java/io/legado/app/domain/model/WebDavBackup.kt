@@ -45,6 +45,54 @@ data class WebDavRestoreProgress(
 )
 
 /**
+ * 合并 WebDAV 传输过程中高频的字节进度回调。
+ *
+ * WebDav 的下载/上传每 8KB 回调一次；在 6MB 备份上就是数百次状态更新，低性能手表会因此
+ * 持续重组备份中心并发热/掉帧。这里仍保留真实的阶段变化、重试次数变化、首字节、约每 1%
+ * 的进度以及完成态，只跳过高频中间值。调用方每轮传输创建一个新实例。
+ */
+class WebDavProgressEmissionGate(
+    private val stepFraction: Double = 0.01,
+) {
+    private var lastStage: Any? = null
+    private var lastAttempt: Int = Int.MIN_VALUE
+    private var lastProcessed: Long = -1L
+    private var lastTotal: Long = -1L
+
+    @Synchronized
+    fun shouldEmit(
+        stage: Any?,
+        attempt: Int,
+        processed: Long,
+        total: Long,
+    ): Boolean {
+        val safeProcessed = processed.coerceAtLeast(0L)
+        val safeTotal = total.coerceAtLeast(0L)
+        val stageChanged = stage != lastStage || attempt != lastAttempt
+        val totalChanged = safeTotal != lastTotal
+        val completed = safeTotal > 0L && safeProcessed >= safeTotal
+        val step = if (safeTotal > 0L) {
+            maxOf(1L, (safeTotal * stepFraction).toLong())
+        } else {
+            UNKNOWN_TOTAL_STEP_BYTES
+        }
+        val shouldEmit = stageChanged || totalChanged || completed ||
+            lastProcessed < 0L || safeProcessed - lastProcessed >= step
+        if (shouldEmit) {
+            lastStage = stage
+            lastAttempt = attempt
+            lastProcessed = safeProcessed
+            lastTotal = safeTotal
+        }
+        return shouldEmit
+    }
+
+    private companion object {
+        const val UNKNOWN_TOTAL_STEP_BYTES = 64L * 1024L
+    }
+}
+
+/**
  * WebDAV 备份命名的纯规则：旧版 `backup.zip`、`backupYYYY-MM-DD.zip`、
  * `backupYYYY-MM-DD-<device>.zip` 以及其他 `backup*.zip` 都必须可列、可还原。
  *

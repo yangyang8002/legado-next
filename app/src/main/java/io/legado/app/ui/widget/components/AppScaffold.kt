@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -36,6 +37,7 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import io.legado.app.domain.model.settings.hasBackgroundImage
+import io.legado.app.feature.watch.WatchLauncherController
 import io.legado.app.ui.theme.ComposeEngine
 import io.legado.app.ui.theme.LegadoTheme
 import io.legado.app.ui.theme.LocalAppUiConfiguration
@@ -105,12 +107,19 @@ fun AppScaffold(
     val hasImageBg = themeSettings.hasBackgroundImage(isDark)
     val composeEngine = LegadoTheme.composeEngine
     val hasBars = topBar != null || bottomBar != null
-    val hazeState = if (composeEngine == ComposeEngine.Material && hasBars && themeSettings.enableBlur) {
+    val context = LocalContext.current
+    val isWatchDevice = remember(context) { WatchLauncherController.isWatchDevice(context) }
+    // 小圆屏/低性能表端关闭 Haze 采样、液态玻璃与原生模糊：这些效果每帧都要录制/重采样
+    // 整个页面，是手表上滚动卡顿和发热的主要来源；手机端保持原样。
+    val hazeState = if (!isWatchDevice && composeEngine == ComposeEngine.Material && hasBars &&
+        themeSettings.enableBlur
+    ) {
         remember { HazeState() }
     } else null
-    val nativeSamplingSupported = !eInkGlobalMode && !disableContentSampling &&
+    val nativeSamplingSupported = !isWatchDevice && !eInkGlobalMode && !disableContentSampling &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-    val liquidGlassEnabled = !eInkGlobalMode && composeEngine == ComposeEngine.Material &&
+    val liquidGlassEnabled = !isWatchDevice && !eInkGlobalMode &&
+        composeEngine == ComposeEngine.Material &&
         topBar != null && themeSettings.topBarButtonStyle == "liquid"
     val backdropBaseColor = LegadoTheme.colorScheme.background
     // COUI 的顶栏材质是外观的一部分，不再受 enableBlur 控制。
