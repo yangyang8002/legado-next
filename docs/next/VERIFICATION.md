@@ -237,23 +237,31 @@ Wear 模拟器经 `10.0.2.2:8123` 访问；在 **192dp 圆屏** 的 `WatchUpload
   复现 FATAL：`Fragment UpdateDialog not attached to a context`）。改为先捕获 `context` 与
   `textView`，在 `post` 内 `if (!isAdded) return@post`；最终 3.27.3 release 为最新版，不触发
   3.27.2 的更新提示，修复由编译与单测覆盖。
-- **华为 GLL-AL00 真机（ADB 只读检查）**：`192.168.31.53:5555` 经 `adb kill-server/start-server`
-  后授权成功；设备 `HUAWEI GLL-AL00`、Android 10 / API 29、466×466 @320dpi（233dp 圆屏）、
-  `armeabi-v7a`，已安装 `io.legato.kazusa` **3.27.2**。`cmd package resolve-activity` 显示
-  桌面仍解析为 `WatchUploadLauncher`；上传页已配置并显示 `已连接 WebDAV / 尚无云端备份 /
-  云端版本：0`（与旧上传入口把子目录拼在 URL 中、完整版默认 `备份目录=/legado` 不同有关）。
-  **安装新包被华为手表系统拦截**：`adb install -r`（debug 与 release）均返回
-  `INSTALL_FAILED_ABORTED: User rejected permissions`；logcat 为
-  `PackageInstaller: InstallStart:try to install in watch, not allow install unknown apps`。
-  检查华为 PackageInstaller 字节码后确认其 ADB 安装走 `hdc_install_allow_list` +
-  `hw_adb_install` extra（由 HDC 触发，标准 adb 不带该 extra）；临时设置 `HM_ALLOW_INSTALL_UNKNOWN_APPS`
-  与 allowlist 并尝试手动 session 仍被拒，随后已全部恢复原值并清理临时文件/会话；
-  **因此 3.27.3 未能在真机运行安装**。真机验证只覆盖重启 adb 授权后的只读查询与旧版上传页。
-- **真实云端备份**：用户手机截图给出 WebDAV 根地址、子文件夹（手机截图所示）、设备名 `1`（账号/密码未截图）。
-  手表旧 Watch Backup 入口把子文件夹放在 URL 中（`…/<子文件夹>`），而完整版 Backup Center 的
-  「备份目录」是独立字段（默认 `/legado`）；要在完整版看到手机备份，请在 `Set up WebDAV` 按手机
-  截图填写 **根地址** 与 **备份目录（手机截图里的子文件夹名）**，刷新云端版本后再恢复。本轮未取得账号/密码、未在
-  真机安装新包，**未执行真实云端恢复**；不把「云端恢复成功」列为已验证项。
+- **华为 GLL-AL00 真机实测（3.27.3 已安装运行）**：`192.168.31.53:5555` 经 `adb kill-server/
+  start-server` 后授权成功；设备 `HUAWEI GLL-AL00`、Android 10 / API 29、466×466 @320dpi
+  （233dp 圆屏）、`armeabi-v7a`。标准 `adb install -r` 会被华为 PackageInstaller 拒绝
+  （`InstallStart: try to install in watch, not allow install unknown apps`）；按用户给出的方法
+  临时执行 `pm disable-user --user 0 com.android.packageinstaller` 后，
+  `adb install -r dist/legado-next-3.27.3-core-universal-release.apk` → **Success**，随后
+  `pm enable --user 0 com.android.packageinstaller` 恢复。真机 `versionCode=32703`、
+  `versionName=3.27.3`，原 3.27.2 数据保留。
+- **真机完整手机界面**：打开旧 Watch Backup 入口触发 `promoteWatchLauncher` 后，
+  `am start MainActivity` 成功；首个界面弹出 3.27.3 版本日志底部弹窗，返回关闭后进入书架，
+  **未崩溃**（`UpdateDialog` 修复在真机生效）。466px 中文 UI 树：`搜索 [268,33][298,63]`、
+  `更多菜单 [331,30][367,66]`、`书架 [48,96][132,150]`、底栏 `首页 [113,373][155,445]` /
+  `书架 [155,373][197,445]` / `发现 [197,373][239,445]` / `订阅 [239,373][281,445]` /
+  `我的 [281,373][353,445]`；`我的` 页 `备份与恢复 [102,270][223,306]`、
+  `设置 [102,357][151,379]`；`备份中心 [147,219][279,261]`、`返回 [96,33][126,63]` 均在圆内。
+  截图（不含用户数据）：`wear-real-main.png`、`wear-real-me.png`、
+  `wear-real-backup-config.png`、`wear-real-backup-center.png`。
+- **真机真实云端备份恢复（成功）**：进入「我的 → 备份与恢复 → 备份中心」时，旧配置显示
+  `已连接` 但 `云端版本：0`（原因是旧上传入口把子文件夹拼进服务器地址、完整版默认 `备份目录=/legado`）。
+  在 `编辑配置` 中把服务器地址改为**根地址**、备份目录改为手机截图里的子文件夹（账号/已保存密码
+  不动），保存后云端版本列表出现 **2 个版本**；选择最新版本（`backup2026-12-19-1.zip`，
+  6.1 MB）→ `恢复备份` → 确认 → 下载进度 22% → 50% → 89% → `正在恢复本地数据…` →
+  **`恢复完成 / 备份已应用`**；返回书架后可见恢复出的 3 本书籍封面、`全部 / 网络未分组` 分组与
+  210 / 998 未读角标。旧 `Watch Backup` 上传页也同步显示 `上次备份：1 天前 / 云端版本：2`。
+  恢复后的书架和含服务器/账号值的截图仅留在本地 `build/` 验证记录，不提交进公开仓库。
 - **模拟器实测环境**：Wear OS 5.1，AVD `legado_wear_round`，`-skin 466x466` + 320dpi（与真机同
   分辨率/密度逻辑；完整界面 240dpi → 311dp），debug 3.27.3；截图：
   `wear-full-main.png`、`wear-full-me.png`、`wear-full-backup-config.png`、
@@ -262,7 +270,8 @@ Wear 模拟器经 `10.0.2.2:8123` 访问；在 **192dp 圆屏** 的 `WatchUpload
 - **测试**：本轮定向单测 **23 个测试类、158 tests、0 failures、0 skipped**；其中新增
   `WatchDisplayScaleTest` 3 例、`WatchLauncherControllerTest` 升级到 10 例（主入口 + Watch Backup
   同时启用、仅禁用备用 Launcher*、异常保护）。未跑全量既有单测/lint；release 仅
-  `lintVitalRelease`。**3.27.3 未在真机安装运行；未在真实云账号恢复；comic release 运行时未回归。**
+  `lintVitalRelease`。**3.27.3 已在华为 GLL-AL00 真机安装运行，真实云端备份恢复成功；
+  comic release 运行时未回归；全量既有单测/全量 lint 未跑。**
 
 ## 5. 视觉验收
 
@@ -325,6 +334,11 @@ Wear 模拟器经 `10.0.2.2:8123` 访问；在 **192dp 圆屏** 的 `WatchUpload
     `wear-full-backup-center.png`。
   - 3.27.3 **未在 Android 10 模拟器重跑 About**（3.27.2 core release 曾验证显示 `Legado Next / 3.27.2`
     与作者/上游署名）；本轮不把 3.27.3 A10 About 列为已验证。
+- **华为 GLL-AL00 真机（3.27.3 core release，部署方式见 §4.6）**：`pm disable-user --user 0
+  com.android.packageinstaller` → `adb install -r` 成功 → `pm enable` 恢复；真机完整主界面、
+  「我的」快捷入口、备份中心都可操作；在 `编辑配置` 修正根地址与备份目录后云端显示 2 个版本，
+  恢复最新 `backup2026-12-19-1.zip`（6.1 MB）到 `恢复完成`，返回书架可见恢复出的书籍/分组/未读角标。
+  真机验证截图（不含用户数据）见 §4.6；恢复后的书架与含配置值截图仅留本地 `build/`。
 - R8 mapping 位于 `app/build/outputs/mapping/appCoreRelease/`；分包输出在
   `app/build/outputs/apk/appCore/release/`。
 
@@ -357,8 +371,8 @@ Wear 模拟器经 `10.0.2.2:8123` 访问；在 **192dp 圆屏** 的 `WatchUpload
 | `dist/SHA256SUMS.txt` | 3.27.0 + 3.27.1 + 3.27.2 + 3.27.3 校验清单 | — |
 
 两包均已 `apksigner verify`（v2/v3）通过；3.27.0–3.27.2 的 APK 保留作历史版本。
-**3.27.3 未在华为 GLL-AL00 真机安装运行（系统 PackageInstaller 拦截标准 adb 安装，见 §4.6），
-也未执行真实云端备份恢复。**
+**3.27.3 已在华为 GLL-AL00 真机安装运行（临时禁用 `com.android.packageinstaller` 后安装，
+随后恢复启用，见 §4.6），真实云端备份恢复成功；comic release 运行时与全量 lint/既有单测未跑。**
 
 ## 7. 作者、关于页与开源署名（第二轮反馈修复）
 

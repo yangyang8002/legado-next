@@ -231,15 +231,21 @@ Release（R8 + 资源压缩 + 本地签名）构建示例：
   模拟器安装：从旧入口进入一次后 MainActivity 自动恢复；启动完整主界面、五项纯图标导航、
   Search / More menu 均在圆内；「我 → 备份与恢复 → Backup Center」可进入、可滚动并点
   `Set up WebDAV`；无崩溃。截图 `wear-full-main.png` / `wear-full-me.png` /
-  `wear-full-backup-config.png` / `wear-full-backup-center.png`。3.27.3 未在 Android 10 模拟器
+  `wear-full-backup-config.png` / `wear-full-backup-center.png`。
+- **华为 GLL-AL00 真机 3.27.3 已实测**：临时禁用系统 `com.android.packageinstaller` 后
+  `adb install -r` 成功（随后恢复启用）；完整主界面、五项导航、我的页快捷入口、备份中心正常；
+  **真实云端备份恢复成功**（修复服务器根地址/备份目录后出现 2 个版本，恢复最新 6.1 MB 备份，
+  书架出现恢复后的书籍与未读角标）。真机截图 `wear-real-main.png` / `wear-real-me.png` /
+  `wear-real-backup-config.png` / `wear-real-backup-center.png`。3.27.3 未在 Android 10 模拟器
   重跑 About（3.27.2 已验证），comic release 未做运行时回归；
 - core / comic 的 universal release APK 分别 29.17 MB / 191.82 MB，SHA-256 记录在
   `dist/SHA256SUMS-3.27.3.txt`。
 
 ## 已知边界与未验证项
 
-- 未在真实华为 / HarmonyOS 4 设备上验证：AOSP Android 10 的 Chromium 74 只能代表旧内核，不等同于
-  华为 WebView；真实华为设备上的 JS 接口时序和 OEM 行为仍需真机复核。
+- 华为 GLL-AL00 真机已运行完整主界面与云端恢复，但**未在真机上做 WebView 书源/阅读 JS 实测**：
+  AOSP Android 10 的 Chromium 74 只能代表旧内核，不等同于华为 WebView；真实华为设备上的 JS
+  接口时序和 OEM 行为仍需真机复核。
 - 书源 / RSS 源自带的 `preloadJs` / `injectJs` 不会被自动改写；若其自身使用 `?.` 等新语法，旧
   WebView 仍可能报错。
 - 未连接真实坚果云 / OneDrive / Nextcloud 账号测试；协议、重试、302 脱敏、错误分类均由本地
@@ -248,16 +254,17 @@ Release（R8 + 资源压缩 + 本地签名）构建示例：
 - Watch 应用与手机应用不自动同步 WebDAV 凭据；需要表内配置或旧备份恢复。
 - 真机 TalkBack、不同字体缩放/系统语言下的手表 IME 行为未人工实测。
 - core release APK 已在 Wear OS 5.1 466×466 @320dpi 模拟器完成 3.27.3 完整主界面 / 导航 /
-  「我的」快捷入口 / 备份中心冒烟；release 包上的实际 WebDAV 上传/恢复、真实云账号恢复、
-  方屏 3.27.3 release 运行与 comic release 运行时未另行回归；3.27.3 未在 Android 10 模拟器
-  重跑 About（3.27.2 已验证）。发版前建议在真机安装后复测备份恢复、上传与阅读。
-- **华为 GLL-AL00 真机（Android 10，466×466@320dpi，233dp 圆屏）**：ADB 已授权并做了只读检查，
-  但系统 PackageInstaller 拦截标准 `adb install`（`try to install in watch, not allow install
-  unknown apps`，需要 HDC 或手动安装路径），**3.27.3 未能在真机安装运行**；真机只读确认了
-  既有 3.27.2 上传页与配置。本轮也未取得账号/密码，未执行真实云端恢复。
+  「我的」快捷入口 / 备份中心冒烟，并在 **华为 GLL-AL00 真机**完成 3.27.3 安装、完整主界面与
+  **真实云端备份恢复**；真机 release 上的上传动作、方屏 3.27.3 release 运行与 comic release
+  运行时未另行回归；3.27.3 未在 Android 10 模拟器重跑 About（3.27.2 已验证）。
+- **华为 GLL-AL00 真机（Android 10，466×466@320dpi，233dp 圆屏）安装注意**：标准 `adb install`
+  会被系统 PackageInstaller 拒绝（`try to install in watch, not allow install unknown apps`）。
+  本轮按用户方法临时 `pm disable-user --user 0 com.android.packageinstaller` 后安装成功，随后
+  `pm enable --user 0 com.android.packageinstaller` 恢复；然后正常启动 3.27.3 并完成云端恢复。
+  该方式是否适用于其他华为手表未验证；恢复后的书架与含服务器/账号值的截图不公开。
 - 旧 **Watch Backup** 把子文件夹拼在 URL 中，而完整版 Backup Center 的「备份目录」是独立字段
-  （默认 `/legado`）；从手机云端备份恢复时，请按手机截图在完整版 `备份与恢复 → 备份中心 →
-  Set up WebDAV` 中填根地址和备份目录（手机截图里的子文件夹），再刷新云端版本并恢复。
+  （默认 `/legado`）。真机上已按此在 `编辑配置` 把服务器地址改为根地址、备份目录改为手机截图里的
+  子文件夹后成功看到 2 个云端版本并恢复；如换设备/账号仍显示 0 个版本，请同样检查这两个字段。
 - 完整手机界面在表端按 240dpi 缩放；默认 Material 引擎的顶栏安全边距已验证，Miuix / Oxygen /
   Mochi / Coui 主题引擎的顶栏未做额外安全边距适配。
 - 第三方 OpenList 测试站点（站点、账号、凭据与路径不在公开文档记录）：429 已确认是连续登录失败锁定
