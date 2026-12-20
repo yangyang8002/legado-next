@@ -7,6 +7,15 @@ Legado Next 是基于 [gedoor/legado](https://github.com/gedoor/legado) 与
 遵循 GPL-3.0 开源协议，感谢所有上游贡献者。项目主页：
 <https://github.com/yangyang8002/legado-next>
 
+## 3.27.3
+
+* 手表端开放完整手机功能：新增 Legado Next 完整主界面入口（保留 Watch Backup 上传入口），
+  书架、发现、RSS、我的、设置、阅读、备份中心等手机功能均可在手表打开；跳过手机端 Welcome
+  直接进入书架。
+* 手表小圆屏适配：主界面改为紧凑居中的五项图标导航；完整手机界面在手表上按 240dpi 渲染以适配
+  233dp 圆屏；顶部返回/操作按钮与标题避开圆屏边缘；「我的」顶部新增「备份与恢复 / 设置」快捷入口。
+* 修复更新说明弹窗在 Markdown 渲染完成前关闭时的崩溃。
+
 ## 3.27.2
 
 * 真正修复「跳过 WebDAV」：首次选完圆屏/方屏后直接进入手表首页，不再自动弹出 WebDAV 配置表单；

@@ -34,6 +34,7 @@ sealed class PrefClickEvent {
     object OpenTxtTocRule : PrefClickEvent()
     object OpenDictRule : PrefClickEvent()
     object OpenAllBookmark : PrefClickEvent()
+    object OpenBackupSettings : PrefClickEvent()
     object OpenAbout : PrefClickEvent()
     object ToggleWebService : PrefClickEvent()
     object ExitApp : PrefClickEvent()

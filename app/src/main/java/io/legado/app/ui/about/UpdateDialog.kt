@@ -61,13 +61,19 @@ class UpdateDialog() : BaseBottomSheetDialogFragment(R.layout.dialog_update) {
             return
         }
 
-        binding.textView.post {
-            Markwon.builder(requireContext())
-                .usePlugin(GlideImagesPlugin.create(requireContext()))
+        val textView = binding.textView
+        textView.post {
+            // 用户可能在 Markdown 渲染前就关闭底部弹窗（例如手表小屏返回手势）；
+            // 此时 fragment 已 detach，必须跳过，否则 requireContext() 会抛出
+            // IllegalStateException 并导致整个应用崩溃。
+            val context = context ?: return@post
+            if (!isAdded) return@post
+            Markwon.builder(context)
+                .usePlugin(GlideImagesPlugin.create(context))
                 .usePlugin(HtmlPlugin.create())
-                .usePlugin(TablePlugin.create(requireContext()))
+                .usePlugin(TablePlugin.create(context))
                 .build()
-                .setMarkdown(binding.textView, updateBody)
+                .setMarkdown(textView, updateBody)
         }
 
         when (mode) {

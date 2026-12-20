@@ -81,7 +81,7 @@ import io.legado.app.domain.gateway.PlaybackCapsuleGateway
 import io.legado.app.domain.model.PlaybackCapsuleSource
 import io.legado.app.domain.model.PlaybackCapsuleState
 import io.legado.app.feature.watch.WatchLauncherController
-import io.legado.app.feature.watch.WatchUploadActivity
+import io.legado.app.feature.watch.WatchDisplayScale
 import io.legado.app.help.LocalNetworkAccess
 import io.legado.app.help.book.BookHelp
 import io.legado.app.help.config.LocalConfig
@@ -437,6 +437,12 @@ open class MainActivity : BaseComposeActivity(), AudioPlay.CallBack {
         enterVideoPip()
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        // 仅完整主界面（手机功能）在手表上按 240dpi 渲染，给 233dp 圆屏更多布局空间；
+        // WatchUploadActivity 不经此 Activity，继续使用系统密度保持既有小屏上传排版。
+        super.attachBaseContext(WatchDisplayScale.wrapIfNeeded(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         shouldApplyDefaultToRead = savedInstanceState == null
@@ -444,19 +450,10 @@ open class MainActivity : BaseComposeActivity(), AudioPlay.CallBack {
             ?: navRouteTracker.lastReadBookRoute()
         super.onCreate(savedInstanceState)
 
-        // 手表端兜底：首次安装 alias 尚未启用，或 OTA 重装后动态组件状态被重置时，桌面旧入口仍可能
-        // 进入 MainActivity；立即切到手表上传页，由其 onCreate 完成 WatchUploadLauncher/旧入口切换。
-        // 先启用 alias，再用 NEW_TASK 让 WatchUploadActivity 使用 manifest 中独立的 taskAffinity
-        //（.watch），这样随后禁用 MainActivity 时不会连带关闭仍以 MainActivity 为 task root 的任务。
+        // 手表端保留完整手机功能：不再跳转到 WatchUploadActivity。启动时确保主入口与
+        // Watch Backup 快捷入口（activity-alias）都可用，让用户自行选择上传或使用完整 App。
         if (WatchLauncherController.isWatchDevice(this)) {
-            WatchLauncherController.enableWatchLauncherAlias(applicationContext)
-            startActivity(
-                Intent(this, WatchUploadActivity::class.java).addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK
-                )
-            )
-            finish()
-            return
+            WatchLauncherController.promoteWatchLauncher(applicationContext)
         }
 
         if (checkStartupRoute()) return
@@ -1170,7 +1167,9 @@ open class MainActivity : BaseComposeActivity(), AudioPlay.CallBack {
 
     private fun checkStartupRoute(): Boolean {
         return when {
-            LocalConfig.isFirstOpenApp -> {
+            // 手表上直接进入完整主界面，不在小圆屏上强制手机端 Welcome/Onboarding；
+            // 首次使用可直接从书架/备份中心开始，之后仍可在设置里完成偏好调整。
+            LocalConfig.isFirstOpenApp && !WatchLauncherController.isWatchDevice(this) -> {
                 startActivity<WelcomeActivity>()
                 finish()
                 true

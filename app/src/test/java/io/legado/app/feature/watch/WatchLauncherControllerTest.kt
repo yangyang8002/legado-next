@@ -15,8 +15,7 @@ class WatchLauncherControllerTest {
 
     private val debugPackage = "io.legato.kazusa.debug"
 
-    private val expectedLegacyClasses = listOf(
-        "io.legado.app.ui.main.MainActivity",
+    private val expectedDisabledClasses = listOf(
         "io.legado.app.ui.main.LauncherW",
         "io.legado.app.ui.main.Launcher0",
         "io.legado.app.ui.main.Launcher1",
@@ -31,12 +30,14 @@ class WatchLauncherControllerTest {
     fun componentPlanUsesDebugApplicationIdAndManifestFullClassNames() {
         val plan = WatchLauncherController.buildComponentPlan("  $debugPackage  ")
         assertEquals(debugPackage, plan.packageName)
+        assertEquals("io.legado.app.ui.main.MainActivity", plan.fullAppClass)
         assertEquals("io.legado.app.feature.watch.WatchUploadLauncher", plan.aliasClass)
-        assertEquals(expectedLegacyClasses, plan.disableClasses)
-        assertEquals(9, plan.disableClasses.size)
-        assertEquals(9, plan.disableClasses.toSet().size)
-        // 旧入口必须覆盖 MainActivity、LauncherW 与 Launcher0..6，防止手表桌面残留第二个图标。
-        assertTrue(plan.disableClasses.contains("io.legado.app.ui.main.MainActivity"))
+        assertEquals(expectedDisabledClasses, plan.disableClasses)
+        assertEquals(8, plan.disableClasses.size)
+        assertEquals(8, plan.disableClasses.toSet().size)
+        // 完整手机功能入口必须保持启用，只禁用备用 Launcher* 图标。
+        assertFalse(plan.disableClasses.contains("io.legado.app.ui.main.MainActivity"))
+        assertEquals("io.legado.app.ui.main.MainActivity", plan.fullAppClass)
         assertTrue(plan.disableClasses.contains("io.legado.app.ui.main.LauncherW"))
         (0..6).forEach { index ->
             assertTrue(plan.disableClasses.contains("io.legado.app.ui.main.Launcher$index"))
@@ -59,7 +60,7 @@ class WatchLauncherControllerTest {
     }
 
     @Test
-    fun watchEnablesAliasFirstThenDisablesMainAndAllLaunchIcons() {
+    fun watchEnablesFullAppAndUploaderThenDisablesOnlySpareLaunchIcons() {
         val calls = mutableListOf<Triple<String, String, Boolean>>()
         val warnings = mutableListOf<String>()
         val result = WatchLauncherController.promoteWatchLauncherIfNeeded(
@@ -72,19 +73,24 @@ class WatchLauncherControllerTest {
         assertTrue(result)
         assertTrue(warnings.isEmpty())
         assertEquals(10, calls.size)
-        // alias 必须最先启用；后续才会禁用旧入口。
+        // 完整主界面与 Watch Backup 入口都必须启用。
+        assertEquals(
+            Triple(debugPackage, "io.legado.app.ui.main.MainActivity", true),
+            calls[0],
+        )
         assertEquals(
             Triple(debugPackage, "io.legado.app.feature.watch.WatchUploadLauncher", true),
-            calls.first(),
+            calls[1],
         )
-        val disableCalls = calls.drop(1)
+        val disableCalls = calls.drop(2)
         assertTrue(disableCalls.all { !it.third })
         assertTrue(disableCalls.all { it.first == debugPackage })
-        assertEquals(expectedLegacyClasses, disableCalls.map { it.second })
+        assertEquals(expectedDisabledClasses, disableCalls.map { it.second })
+        assertFalse(calls.any { !it.third && it.second == "io.legado.app.ui.main.MainActivity" })
     }
 
     @Test
-    fun aliasEnableFailureAbortsWithoutDisablingLegacyEntries() {
+    fun uploaderAliasFailureStillEnablesFullAppAndDisablesSpareIcons() {
         val calls = mutableListOf<Triple<String, String, Boolean>>()
         val warnings = mutableListOf<String>()
         val result = WatchLauncherController.promoteWatchLauncherIfNeeded(
@@ -99,15 +105,21 @@ class WatchLauncherControllerTest {
             onWarning = { message, _ -> warnings += message },
         )
         assertFalse(result)
-        assertEquals(1, calls.size)
-        assertEquals("io.legado.app.feature.watch.WatchUploadLauncher", calls.single().second)
-        assertTrue(calls.single().third)
+        assertEquals(10, calls.size)
+        assertEquals(
+            Triple(debugPackage, "io.legado.app.ui.main.MainActivity", true),
+            calls[0],
+        )
+        assertEquals(
+            Triple(debugPackage, "io.legado.app.feature.watch.WatchUploadLauncher", true),
+            calls[1],
+        )
         assertEquals(1, warnings.size)
-        assertTrue(warnings.single().contains("Failed to enable"))
+        assertTrue(warnings.single().contains("WatchUploadLauncher"))
     }
 
     @Test
-    fun oneLegacyDisableFailureStillAttemptsRemainingComponents() {
+    fun fullAppEnableFailureStillEnablesUploaderAndAttemptsOtherComponents() {
         val calls = mutableListOf<Triple<String, String, Boolean>>()
         val warnings = mutableListOf<String>()
         val result = WatchLauncherController.promoteWatchLauncherIfNeeded(
@@ -115,7 +127,33 @@ class WatchLauncherControllerTest {
             isWatch = true,
             setEnabled = { pkg, cls, enabled ->
                 calls += Triple(pkg, cls, enabled)
-                if (cls == "io.legado.app.ui.main.MainActivity") {
+                if (cls == WatchLauncherController.MAIN_ACTIVITY_CLASS) {
+                    throw SecurityException("main denied")
+                }
+            },
+            onWarning = { message, _ -> warnings += message },
+        )
+        assertFalse(result)
+        assertEquals(10, calls.size)
+        assertEquals(
+            Triple(debugPackage, "io.legado.app.feature.watch.WatchUploadLauncher", true),
+            calls[1],
+        )
+        assertTrue(calls.drop(2).all { !it.third })
+        assertEquals(1, warnings.size)
+        assertTrue(warnings.single().contains("MainActivity"))
+    }
+
+    @Test
+    fun oneSpareLauncherDisableFailureStillAttemptsRemainingComponents() {
+        val calls = mutableListOf<Triple<String, String, Boolean>>()
+        val warnings = mutableListOf<String>()
+        val result = WatchLauncherController.promoteWatchLauncherIfNeeded(
+            packageName = debugPackage,
+            isWatch = true,
+            setEnabled = { pkg, cls, enabled ->
+                calls += Triple(pkg, cls, enabled)
+                if (cls == "io.legado.app.ui.main.Launcher0") {
                     throw IllegalArgumentException("component missing")
                 }
             },
@@ -124,9 +162,9 @@ class WatchLauncherControllerTest {
         assertFalse(result)
         assertEquals(10, calls.size)
         val disabledClasses = calls.filter { !it.third }.map { it.second }
-        assertEquals(expectedLegacyClasses, disabledClasses)
+        assertEquals(expectedDisabledClasses, disabledClasses)
         assertEquals(1, warnings.size)
-        assertTrue(warnings.single().contains("MainActivity"))
+        assertTrue(warnings.single().contains("Launcher0"))
     }
 
     @Test

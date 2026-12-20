@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.itos.coui.topappbar.CouiTopAppBarDefaults
@@ -30,6 +31,7 @@ import io.legado.app.ui.theme.LocalAppUiConfiguration
 import io.legado.app.ui.theme.LocalHazeState
 import io.legado.app.ui.theme.MiuixBlurredTopBar
 import io.legado.app.ui.theme.responsiveHazeEffect
+import io.legado.app.feature.watch.WatchLauncherController
 import io.legado.app.ui.widget.components.GlassDefaults
 import io.legado.app.ui.widget.components.coui.AppCouiTopBar
 import io.legado.app.ui.widget.components.coui.CouiGlassScrollBehavior
@@ -62,6 +64,7 @@ fun GlassMediumFlexibleTopAppBar(
     val hazeState = LocalHazeState.current
     val themeSettings = LocalAppUiConfiguration.current.theme
     val composeEngine = LegadoTheme.composeEngine
+    val isWatch = WatchLauncherController.isWatchDevice(LocalContext.current)
     if (composeEngine == ComposeEngine.Oxygen) {
         io.oxygenx.material3.ProvideMaterial3Content {
             Column(modifier.windowInsetsPadding(TopAppBarDefaults.windowInsets)) {
@@ -159,21 +162,33 @@ fun GlassMediumFlexibleTopAppBar(
             MediumFlexibleTopAppBar(
                 modifier = Modifier,
                 title = {
-                    AdaptiveAnimatedText(
-                        text = title,
-                        useCharMode = useCharMode,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Column(
+                        modifier = Modifier.padding(
+                            start = if (isWatch && navigationIcon == null) 16.dp else 0.dp
+                        )
+                    ) {
+                        AdaptiveAnimatedText(
+                            text = title,
+                            useCharMode = useCharMode,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 },
                 subtitle = subtitleText?.let { text ->
                     {
                         AnimatedTextLine(text = text)
                     }
                 },
-                navigationIcon = navigationIcon ?: {},
+                navigationIcon = navigationIcon?.let { icon ->
+                    {
+                        Box(modifier = Modifier.padding(start = if (isWatch) 40.dp else 0.dp)) {
+                            icon()
+                        }
+                    }
+                } ?: {},
                 actions = {
-                    Box(modifier = Modifier.padding(end = 12.dp)) {
+                    Box(modifier = Modifier.padding(end = if (isWatch) 56.dp else 12.dp)) {
                         TopBarActionsRow { actions() }
                     }
                 },
@@ -184,7 +199,11 @@ fun GlassMediumFlexibleTopAppBar(
             TopAppBar(
                 modifier = Modifier,
                 title = {
-                    Column {
+                    Column(
+                        modifier = Modifier.padding(
+                            start = if (isWatch && navigationIcon == null) 16.dp else 0.dp
+                        )
+                    ) {
                         AdaptiveAnimatedText(
                             text = title,
                             useCharMode = useCharMode,
@@ -202,9 +221,15 @@ fun GlassMediumFlexibleTopAppBar(
                         }
                     }
                 },
-                navigationIcon = navigationIcon ?: {},
+                navigationIcon = navigationIcon?.let { icon ->
+                    {
+                        Box(modifier = Modifier.padding(start = if (isWatch) 40.dp else 0.dp)) {
+                            icon()
+                        }
+                    }
+                } ?: {},
                 actions = {
-                    Box(modifier = Modifier.padding(end = 12.dp)) {
+                    Box(modifier = Modifier.padding(end = if (isWatch) 56.dp else 12.dp)) {
                         TopBarActionsRow { actions() }
                     }
                 },

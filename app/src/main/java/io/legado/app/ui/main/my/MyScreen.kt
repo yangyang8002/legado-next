@@ -51,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.legado.app.R
+import io.legado.app.feature.watch.WatchLauncherController
 import io.legado.app.feature.settings.search.SearchableSetting
 import io.legado.app.ui.file.FileManageActivity
 import io.legado.app.ui.main.LocalMainPageIndex
@@ -174,6 +175,25 @@ fun MyScreen(
                     )
                 )
         ) {
+            if (WatchLauncherController.isWatchDevice(LocalContext.current)) {
+                // 手表桌面空间有限：把手机上「设置 → 备份与恢复」的入口提到「我的」页顶部，
+                // 便于直接在表内查看云端版本并恢复已有备份；其余手机设置仍完整保留在下方。
+                SplicedColumnGroup(
+                    title = stringResource(R.string.backup_restore)
+                ) {
+                    ClickableSettingItem(
+                        title = stringResource(R.string.backup_restore),
+                        imageVector = AppIcons.leadingOrNull(Icons.Default.Download),
+                        onClick = { onNavigate(PrefClickEvent.OpenBackupSettings) }
+                    )
+                    ClickableSettingItem(
+                        title = stringResource(R.string.setting),
+                        imageVector = AppIcons.leadingOrNull(Icons.Default.Settings),
+                        onClick = onOpenSettings
+                    )
+                }
+            }
+
             SplicedColumnGroup(
                 title = ""
             ) {

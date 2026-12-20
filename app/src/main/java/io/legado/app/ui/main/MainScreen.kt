@@ -12,7 +12,11 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -36,6 +40,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -67,6 +72,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -118,6 +124,7 @@ import io.legado.app.ui.main.my.MyRouteScreen
 import io.legado.app.ui.main.my.PrefClickEvent
 import io.legado.app.ui.main.rss.RssRouteScreen
 import io.legado.app.ui.theme.ComposeEngine
+import io.legado.app.feature.watch.WatchLauncherController
 import io.legado.app.ui.theme.LegadoTheme
 import io.legado.app.ui.theme.LocalAppUiConfiguration
 import io.legado.app.ui.theme.LocalBottomOverlayPadding
@@ -226,6 +233,7 @@ fun MainScreen(
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val context = LocalContext.current
+    val isWatchLayout = WatchLauncherController.isWatchDevice(context)
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -696,9 +704,53 @@ fun MainScreen(
                     )
                 }
             },
-            bottomBar = if (!useRail && showMainBottomNavigation && !useFloatingBottomBar) {
+            bottomBar = if (!useRail && showMainBottomNavigation && (isWatchLayout || !useFloatingBottomBar)) {
                 {
-                    if (isMochi) AppMochiNavigationBar(
+                    if (isWatchLayout) {
+                        // 手表小圆屏：手机端五项底栏 + 文字在 192–233dp 圆屏上会互相遮挡/被圆角裁切。
+                        // 换成居中的纯图标短栏并抬高到圆内，保留选中态与无障碍名称，五个主入口都可达。
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 18.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            destinations.forEachIndexed { index, destination ->
+                                val selected = pagerState.targetPage == index
+                                val destinationLabel = stringResource(destination.labelId)
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp, 40.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (selected) LegadoTheme.colorScheme.secondaryContainer
+                                            else androidx.compose.ui.graphics.Color.Transparent
+                                        )
+                                        .semantics(mergeDescendants = true) {
+                                            role = Role.Tab
+                                            this.selected = selected
+                                            contentDescription = destinationLabel
+                                        }
+                                        .clickable {
+                                            handleMainDestinationClick(index, destination)
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    AppIcon(
+                                        imageVector = AppIcons.mainDestination(destination, selected),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(22.dp),
+                                        tint = if (selected) {
+                                            LegadoTheme.colorScheme.onSecondaryContainer
+                                        } else {
+                                            LegadoTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    } else if (isMochi) AppMochiNavigationBar(
                         mochiTabs, pagerState.targetPage, onMochiTabSelect,
                         showLabel = showLabel, alwaysShowLabel = alwaysShowLabel,
                     ) else {
@@ -908,6 +960,7 @@ fun MainScreen(
                                         PrefClickEvent.OpenDictRule -> onNavigateToDictRule()
                                         PrefClickEvent.OpenTxtTocRule -> onNavigateToTxtTocRule()
                                         PrefClickEvent.OpenAllBookmark -> onNavigateToAllBookmark()
+                                        PrefClickEvent.OpenBackupSettings -> onNavigateToBackupSettings()
                                         else -> onIntent(MainUiIntent.HandlePreferenceClick(event))
                                     }
                                 }
