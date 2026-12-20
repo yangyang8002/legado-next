@@ -1,4 +1,4 @@
-﻿# Legado Next 3.27.3–3.27.5 验证记录
+# Legado Next 3.27.3–3.27.5 验证记录
 
 记录日期：2026-12-18（3.27.3）；**3.27.4 增补：2026-12-20（Asia/Shanghai）**。所有结果来自本机实际执行；未执行或仅由开发阶段离线脚本验证的项目
 会单独标明，不混入“已通过”。
@@ -492,6 +492,11 @@ Wear 模拟器经 `10.0.2.2:8123` 访问；在 **192dp 圆屏** 的 `WatchUpload
 | `dist/SHA256SUMS-3.27.5.txt` | 3.27.5 校验清单 | — |
 | `dist/SHA256SUMS.txt` | 3.27.0 + 3.27.1 + 3.27.2 + 3.27.3 + 3.27.4 + 3.27.5 校验清单 | — |
 | `dist/RELEASE_NOTES-3.27.5.md` | 3.27.5 发布说明 | — |
+
+- GitHub Release：**3.27.5**（id `RE_kwDOWZCFBs4dNUv5`）：
+  <https://github.com/yangyang8002/legado-next/releases/tag/3.27.5>；core / comic /
+  `SHA256SUMS-3.27.5.txt` 三资产 `uploaded`，GitHub 记录的 asset SHA-256 与上表一致；tag
+  `3.27.5` / `legado-next-3.27.5` 已推送，commit `a7c625b54`。
 
 两包均已 `apksigner verify`（v2/v3）通过；3.27.0–3.27.4 的 APK 保留作历史版本。
 **3.27.5 core 已在华为 GLL-AL00 真机安装并验证隐藏主页入口与圆屏文字修复；当前真机为干净安装
