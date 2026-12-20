@@ -1,5 +1,6 @@
 package io.legado.app.feature.watch
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -14,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.legado.app.domain.gateway.BackupSettingsGateway
 import io.legado.app.domain.usecase.WebDavBackupUseCase
+import io.legado.app.ui.main.MainActivity
 import org.koin.core.context.GlobalContext
 
 /**
@@ -95,8 +97,25 @@ class WatchUploadActivity : ComponentActivity() {
                     // 首页会提示未配置，用户可点「立即上传」时再配置，也可点「稍后」退出。
                 },
                 onExit = { finish() },
+                onOpenFullApp = { openFullApp() },
             )
         }
+    }
+
+    /**
+     * 「配置」按钮隐藏入口：启动完整 Legado 主页并结束独立的 Watch Backup 任务。
+     * 与桌面点「Legado Next」相同的 MainActivity；若完整 App 任务仍在，会将其带回前台。
+     */
+    private fun openFullApp() {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            )
+        }
+        startActivity(intent)
+        finish()
     }
 
     override fun onResume() {

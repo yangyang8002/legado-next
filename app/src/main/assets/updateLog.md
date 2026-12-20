@@ -7,6 +7,15 @@ Legado Next 是基于 [gedoor/legado](https://github.com/gedoor/legado) 与
 遵循 GPL-3.0 开源协议，感谢所有上游贡献者。项目主页：
 <https://github.com/yangyang8002/legado-next>
 
+## 3.27.5
+
+* Watch Backup 隐藏入口：连续快速点击「配置」5 次（2.5 秒内；未配置时为「立即上传」）直接进入
+  完整 Legado 主页，解决 Watch Backup 没有底栏/主页、右滑只会退回表盘的问题；单击仍在短暂
+  防抖后打开 WebDAV 配置。
+* 阅读文字真正避开圆屏：按「安全总边距」倒推表端 contentPadding，自动扣除手机样式自带 padding。
+  即使恢复自手机的样式 padding 为 0 或很小，文字列也保证落在 466px 圆内（约 298px 宽），
+  不再出现顶部/两侧被圆弧裁切。
+
 ## 3.27.4
 
 * 手表专属性能与温控优化：表端关闭 Haze/液态玻璃/原生模糊、关闭桌面背景采样与复杂翻页动画；

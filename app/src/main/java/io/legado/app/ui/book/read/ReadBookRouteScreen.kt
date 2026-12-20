@@ -207,7 +207,15 @@ fun ReadBookRouteScreen(
         inMultiWindow = controller.isInMultiWindowModeCompat,
     )
     val readerContentPadding = if (isWatchDevice) {
-        WatchReaderLayout.safePadding(baseReaderContentPadding, density)
+        val style = state.sheetConfig
+        WatchReaderLayout.safePadding(
+            base = baseReaderContentPadding,
+            density = density,
+            stylePaddingLeftDp = style.paddingLeft,
+            stylePaddingRightDp = style.paddingRight,
+            stylePaddingTopDp = style.paddingTop,
+            stylePaddingBottomDp = style.paddingBottom,
+        )
     } else {
         baseReaderContentPadding
     }

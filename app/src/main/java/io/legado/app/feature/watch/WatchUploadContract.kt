@@ -99,6 +99,12 @@ sealed interface WatchUploadIntent {
     /** 打开表内 WebDAV 配置编辑。 */
     data object OpenConfig : WatchUploadIntent
 
+    /**
+     * 点击「配置」按钮（未配置时为「立即上传」）。短按在短暂防抖后打开配置；约 2.5 秒内
+     * 连续 5 次则触发隐藏入口 [WatchUploadEffect.OpenFullApp]，进入完整 Legado 主页。
+     */
+    data object TapConfig : WatchUploadIntent
+
     /** 放弃编辑并返回首页。 */
     data object CloseConfig : WatchUploadIntent
 
@@ -114,6 +120,9 @@ sealed interface WatchUploadIntent {
 sealed interface WatchUploadEffect {
     /** 保存/关闭配置后收起输入法（由 Screen 的 LocalFocusManager 执行）。 */
     data object HideKeyboard : WatchUploadEffect
+
+    /** 连续点击「配置」达到阈值：宿主启动完整 Legado 主页。 */
+    data object OpenFullApp : WatchUploadEffect
 }
 
 fun BackupSettings.toWatchConfigDraft(): WatchConfigDraft = WatchConfigDraft(

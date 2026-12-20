@@ -2,30 +2,89 @@ package io.legado.app.ui.book.read
 
 import io.legado.app.feature.reader.core.transition.ReaderTransitionMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.sqrt
 
 class WatchReaderLayoutTest {
 
     @Test
-    fun `watch safe padding adds round-screen horizontal top and bottom margins`() {
-        val padded = WatchReaderLayout.safePadding(ReaderPadding(), density = 1.5f)
+    fun `watch safe padding keeps zero-style text column inside 466 circle`() {
+        val padded = WatchReaderLayout.safePadding(
+            base = ReaderPadding(),
+            density = 1.5f,
+            stylePaddingLeftDp = 0,
+            stylePaddingRightDp = 0,
+            stylePaddingTopDp = 0,
+            stylePaddingBottomDp = 0,
+        )
 
-        assertEquals(18, padded.left)
-        assertEquals(18, padded.right)
-        assertEquals(9, padded.top)
-        assertEquals(36, padded.bottom)
+        assertEquals(84, padded.left)
+        assertEquals(84, padded.right)
+        assertEquals(60, padded.top)
+        assertEquals(45, padded.bottom)
+
+        // 466px 圆屏：顶部 y=60px 处圆弦半宽 sqrt(233^2 - (233-60)^2) ≈ 156px；
+        // 298px 宽的文字区在顶部仍留有左右余量，不再被圆弧裁切。
+        val radius = 233.0
+        val topY = padded.top.toDouble()
+        val halfChordAtTop = sqrt(radius * radius - (radius - topY) * (radius - topY))
+        val halfTextWidth = (466 - padded.left - padded.right) / 2.0
+        assertTrue(halfTextWidth < halfChordAtTop)
     }
 
     @Test
-    fun `watch safe padding keeps larger system or cutout insets`() {
-        val base = ReaderPadding(left = 40, top = 12, right = 30, bottom = 60)
+    fun `watch safe padding subtracts existing phone style padding from required margin`() {
+        val padded = WatchReaderLayout.safePadding(
+            base = ReaderPadding(),
+            density = 1.5f,
+            stylePaddingLeftDp = 20,
+            stylePaddingRightDp = 20,
+            stylePaddingTopDp = 30,
+            stylePaddingBottomDp = 10,
+        )
 
-        val padded = WatchReaderLayout.safePadding(base, density = 1.5f)
+        // 总边距 = contentPadding + stylePadding：
+        // side: 54 + 30 = 84px (56dp)；top: 15 + 45 = 60px (40dp)；bottom: 30 + 15 = 45px (30dp)
+        assertEquals(54, padded.left)
+        assertEquals(54, padded.right)
+        assertEquals(15, padded.top)
+        assertEquals(30, padded.bottom)
+    }
 
-        assertEquals(40, padded.left)
-        assertEquals(12, padded.top)
-        assertEquals(30, padded.right)
-        assertEquals(60, padded.bottom)
+    @Test
+    fun `watch safe padding keeps larger system or cutout insets and ignores huge style padding`() {
+        val base = ReaderPadding(left = 100, top = 70, right = 90, bottom = 50)
+
+        val padded = WatchReaderLayout.safePadding(
+            base = base,
+            density = 1.5f,
+            stylePaddingLeftDp = 60,
+            stylePaddingRightDp = 0,
+            stylePaddingTopDp = 0,
+            stylePaddingBottomDp = 0,
+        )
+
+        assertEquals(100, padded.left)
+        assertEquals(70, padded.top)
+        assertEquals(90, padded.right)
+        assertEquals(50, padded.bottom)
+
+        val unset = WatchReaderLayout.safePadding(base = ReaderPadding(), density = 1.5f)
+        assertEquals(84, unset.left)
+        assertEquals(84, unset.right)
+        assertEquals(60, unset.top)
+        assertEquals(45, unset.bottom)
+    }
+
+    @Test
+    fun `watch safe padding scales with mdpi density`() {
+        val padded = WatchReaderLayout.safePadding(base = ReaderPadding(), density = 1.0f)
+
+        assertEquals(56, padded.left)
+        assertEquals(56, padded.right)
+        assertEquals(40, padded.top)
+        assertEquals(30, padded.bottom)
     }
 
     @Test

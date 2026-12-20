@@ -12,6 +12,7 @@ import io.legado.app.domain.model.WebDavProgressEmissionGate
 import io.legado.app.domain.usecase.WebDavBackupUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -57,6 +58,8 @@ class WatchUploadViewModel(
 
     private var refreshJob: Job? = null
     private var uploadJob: Job? = null
+    private var configTapOpenJob: Job? = null
+    private val configTapGate = WatchConfigHiddenHomeGate()
 
     /** 序号在后台进度回调线程读取，用 @Volatile 保证取消后晚到回调立即可见。 */
     @Volatile
@@ -71,6 +74,9 @@ class WatchUploadViewModel(
     }
 
     fun onIntent(intent: WatchUploadIntent) {
+        if (intent != WatchUploadIntent.TapConfig) {
+            cancelPendingConfigTap()
+        }
         when (intent) {
             WatchUploadIntent.Refresh -> refresh()
             WatchUploadIntent.BackupNow,
@@ -78,6 +84,7 @@ class WatchUploadViewModel(
             WatchUploadIntent.CancelUpload -> cancelUpload()
             WatchUploadIntent.DismissResult -> dismissResult()
             WatchUploadIntent.OpenConfig -> openConfig()
+            WatchUploadIntent.TapConfig -> onConfigTap()
             WatchUploadIntent.CloseConfig -> closeConfig()
             is WatchUploadIntent.UpdateUrl -> updateDraft { it.copy(url = intent.value) }
             is WatchUploadIntent.UpdateAccount -> updateDraft { it.copy(account = intent.value) }
@@ -85,6 +92,35 @@ class WatchUploadViewModel(
             is WatchUploadIntent.UpdateDeviceName -> updateDraft { it.copy(deviceName = intent.value) }
             WatchUploadIntent.SaveConfig -> saveConfig()
         }
+    }
+
+    /**
+     * 配置按钮隐藏入口：连击达阈值直接请求完整 App 主页；单击防抖后仍走原打开配置。
+     */
+    private fun onConfigTap() {
+        val state = _uiState.value
+        if (state.editingConfig || state.uploading || state.configSaving) return
+        val reachedHiddenHome = configTapGate.onTap(now())
+        configTapOpenJob?.cancel()
+        configTapOpenJob = null
+        if (reachedHiddenHome) {
+            _effects.tryEmit(WatchUploadEffect.OpenFullApp)
+            return
+        }
+        configTapOpenJob = viewModelScope.launch {
+            delay(WatchConfigHiddenHomeGate.SINGLE_TAP_DELAY_MILLIS)
+            configTapOpenJob = null
+            if (configTapGate.hasPendingTaps()) {
+                configTapGate.reset()
+                openConfig()
+            }
+        }
+    }
+
+    private fun cancelPendingConfigTap() {
+        configTapOpenJob?.cancel()
+        configTapOpenJob = null
+        configTapGate.reset()
     }
 
     /**

@@ -17,7 +17,10 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -522,6 +525,54 @@ class WatchUploadViewModelTest {
         assertEquals(1, settingsGateway.updateCalls)
         assertEquals(1, gateway.testCalls)
         assertEquals(WebDavConnectionState.Ready, done.connection)
+    }
+
+    @Test
+    fun singleConfigTapOpensConfigAfterDebounceAndOtherIntentCancelsIt() = scenario { vm, _, _, settle ->
+        vm.onIntent(WatchUploadIntent.TapConfig)
+        assertFalse("单击先进入短防抖，不立刻打开配置", vm.uiState.value.editingConfig)
+        settle()
+        assertTrue("防抖后仍执行原「打开配置」", vm.uiState.value.editingConfig)
+        vm.onIntent(WatchUploadIntent.CloseConfig)
+        settle()
+        assertFalse(vm.uiState.value.editingConfig)
+
+        vm.onIntent(WatchUploadIntent.TapConfig)
+        vm.onIntent(WatchUploadIntent.Refresh)
+        settle()
+        assertFalse("其他操作会取消尚未执行的配置点击", vm.uiState.value.editingConfig)
+    }
+
+    @Test
+    fun fiveRapidConfigTapsRequestFullAppWithoutOpeningConfig() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val gateway = FakeWebDavGateway()
+            val vm = WatchUploadViewModel(
+                backupSettingsGateway = FakeBackupSettingsGateway(CONFIGURED),
+                webDavBackupUseCase = WebDavBackupUseCase(gateway),
+                now = { NOW },
+            )
+            advanceUntilIdle()
+            val effects = mutableListOf<WatchUploadEffect>()
+            val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                vm.effects.collect { effects += it }
+            }
+
+            repeat(4) {
+                vm.onIntent(WatchUploadIntent.TapConfig)
+            }
+            assertFalse(vm.uiState.value.editingConfig)
+            assertTrue(effects.isEmpty())
+
+            vm.onIntent(WatchUploadIntent.TapConfig)
+            advanceUntilIdle()
+            assertFalse("达到隐藏阈值时不应同时打开配置", vm.uiState.value.editingConfig)
+            assertEquals(listOf(WatchUploadEffect.OpenFullApp), effects)
+            collector.cancel()
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 
     private fun scenario(

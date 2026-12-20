@@ -99,6 +99,7 @@ fun WatchUploadScreen(
     onShapeChange: ((WatchScreenShape) -> Unit)? = null,
     onShapeSetupNext: ((WatchScreenShape) -> Unit)? = null,
     onExit: () -> Unit = {},
+    onOpenFullApp: () -> Unit = {},
 ) {
     val configuration = LocalConfiguration.current
     val autoShape = if (configuration.isScreenRound) WatchScreenShape.Round else WatchScreenShape.Square
@@ -123,6 +124,7 @@ fun WatchUploadScreen(
         effects.collect { effect ->
             when (effect) {
                 WatchUploadEffect.HideKeyboard -> focusManager.clearFocus()
+                WatchUploadEffect.OpenFullApp -> onOpenFullApp()
             }
         }
     }
@@ -419,7 +421,8 @@ private fun UnconfiguredPanel(
         )
         WatchPrimaryButton(
             text = stringResource(R.string.watch_upload_backup_now),
-            onClick = { onIntent(WatchUploadIntent.BackupNow) },
+            // 未配置时「立即上传」即配置入口：同样支持连续 5 次点击进入完整主页。
+            onClick = { onIntent(WatchUploadIntent.TapConfig) },
             policy = policy,
         )
         WatchSecondaryButton(
@@ -505,7 +508,7 @@ private fun ReadyPanel(
             )
             WatchSecondaryButton(
                 text = stringResource(R.string.watch_upload_config_action),
-                onClick = { onIntent(WatchUploadIntent.OpenConfig) },
+                onClick = { onIntent(WatchUploadIntent.TapConfig) },
                 policy = policy,
                 modifier = Modifier.weight(1f),
             )
@@ -548,7 +551,7 @@ private fun ConnectionPendingPanel(
             )
             WatchSecondaryButton(
                 text = stringResource(R.string.watch_upload_config_action),
-                onClick = { onIntent(WatchUploadIntent.OpenConfig) },
+                onClick = { onIntent(WatchUploadIntent.TapConfig) },
                 policy = policy,
                 modifier = Modifier.weight(1f),
             )
@@ -593,7 +596,7 @@ private fun ConnectionFailedPanel(
             )
             WatchSecondaryButton(
                 text = stringResource(R.string.watch_upload_config_action),
-                onClick = { onIntent(WatchUploadIntent.OpenConfig) },
+                onClick = { onIntent(WatchUploadIntent.TapConfig) },
                 policy = policy,
                 modifier = Modifier.weight(1f),
             )
